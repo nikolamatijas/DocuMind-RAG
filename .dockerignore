@@ -1,0 +1,10 @@
+# Secrets and the internal corpus must never enter an image layer.
+.env
+source/
+
+.git/
+.idea/
+docs/
+**/__pycache__/
+.pytest_cache/
+.ruff_cache/

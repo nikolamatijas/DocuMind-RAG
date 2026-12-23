@@ -1,0 +1,4 @@
+django==6.1.4
+djangorestframework==3.18.3
+pgvector==0.5.1
+psycopg[binary]==3.3.10
