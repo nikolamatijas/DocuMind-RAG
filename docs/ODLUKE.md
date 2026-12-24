@@ -28,7 +28,7 @@ Kad se odluka promijeni, ovdje se mijenja tekst i datum, a u razlogu se navodi �
 | **Tabele se čitaju ćeliju po ćeliju**, a njihov tekst se ne ponavlja u običnom tekstu | Čitanje red po red miješa tekst susjednih ćelija | 24. 12. 2026. |
 | **Tabela preko dvije stranice ostaje u dva dijela** | Stranica u citatu ostaje tačna. Vidi napomenu ispod | 24. 12. 2026. |
 | **Uklanja se red koji se ponavlja na istoj visini na bar pola stranica**, a brojevi se pri poređenju zanemaruju. Računaju se samo stranice sa tekstom, a red mora biti na najmanje 3 | Zaglavlja i podnožja bi ušla u mnoge chunkove. Prag od pola stranica čuva naslove članova, koji se na istoj visini javljaju na 27% stranica zakona | 24. 12. 2026. |
-| **Izostavlja se stranica čiji je prvi red „Sadržaj“** | Pominje sve teme, a ne sadrži nijedan odgovor | 24. 12. 2026. |
+| **Izostavlja se stranica sadržaja: bar pola njenih redova ponavlja se na kasnijim stranicama**, a redova je najmanje 5. Pri poređenju se zanemaruju numeracija, tačkice i broj stranice | Pominje sve teme, a ne sadrži nijedan odgovor. Pravilo ne zavisi od riječi „Sadržaj“, jezika ni linkova. Na korpusu se na stranicama sadržaja ponavlja 83–93% redova, a na ostalima najviše 28% | 24. 12. 2026. |
 
 **Napomena o zaglavlju tabele.** Bilo je dogovoreno i da se zaglavlje kolona prepiše na nastavak tabele kad nedostaje. Pregled je pokazao da takvog slučaja u digitalnim dokumentima nema: od 22 para, 20 ima ponovljeno zaglavlje, a u 2 na sljedećoj stranici počinje druga tabela. Prepisivanje bi tim dvjema dalo pogrešne nazive kolona, pa se ne uvodi. Pitanje se vraća kod skeniranih tabela, gdje nastavak ne ponavlja naziv reda.
 

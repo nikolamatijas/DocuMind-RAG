@@ -54,26 +54,64 @@ def test_scanned_pages_do_not_hide_a_repeated_footer() -> None:
     assert all(page.blocks == () for page in remove_repeated_lines(digital + scanned))
 
 
-@pytest.mark.parametrize("heading", ["Sadržaj", "SADRŽAJ", " Sadržaj "])
-def test_contents_page_is_dropped_and_others_keep_their_numbers(heading: str) -> None:
-    cover = make_page(1, TextLine("Pravila biblioteke", 300))
-    contents = make_page(2, TextLine(heading, 60), TextLine("1. Uvod", 90))
-    body = make_page(3, TextLine("1. Uvod", 60))
+HEADINGS = ["Uvod", "Članarina", "Rok za vraćanje", "Zakasnina", "Čitaonica"]
 
-    assert remove_contents_pages([cover, contents, body]) == [cover, body]
+
+def make_text_page(number: int, lines: list[str]) -> PdfPage:
+    return make_page(number, *(TextLine(line, top=60 + 14 * n) for n, line in enumerate(lines)))
+
+
+def make_chapters(first_page: int) -> list[PdfPage]:
+    return [
+        make_text_page(first_page + n, [f"{n + 1}. {heading}", f"Tekst poglavlja {'abcde'[n]}"])
+        for n, heading in enumerate(HEADINGS)
+    ]
 
 
 @pytest.mark.parametrize(
-    "blocks",
+    "entries",
     [
-        (),
-        (TextLine("Sadržaj ugovora", 60),),
-        (TextLine("Ugovor", 60), TextLine("Sadržaj", 90)),
-        (Table((("Sadržaj", "Opis"),)),),
+        [f"{n}. {heading}" for n, heading in enumerate(HEADINGS, start=1)],
+        [f"{n}. {heading} ........ {n + 2}" for n, heading in enumerate(HEADINGS, start=1)],
+        [f"{heading} . . . . {n}" for n, heading in enumerate(HEADINGS, start=3)],
+        [heading.upper() for heading in HEADINGS],
+        ["Contents", *HEADINGS, "Naslov prelomljen", "u dva reda"],
     ],
-    ids=["page without text", "longer heading", "not the first line", "table"],
+    ids=["same text", "dots and page numbers", "no numbering", "capitals", "a few other lines"],
 )
-def test_other_pages_are_kept(blocks: tuple[TextLine | Table, ...]) -> None:
-    pages = [make_page(1, *blocks)]
+def test_contents_page_is_dropped_and_others_keep_their_numbers(entries: list[str]) -> None:
+    cover = make_text_page(1, ["Pravila biblioteke"])
+    contents = make_text_page(2, entries)
+    chapters = make_chapters(first_page=3)
+
+    assert remove_contents_pages([cover, contents, *chapters]) == [cover, *chapters]
+
+
+def test_contents_that_continue_on_the_next_page_are_dropped_whole() -> None:
+    more_headings = [f"Prilog {letter}" for letter in "abcde"]
+    contents = [make_text_page(1, HEADINGS), make_text_page(2, more_headings)]
+    body = [*make_chapters(first_page=3), make_text_page(8, more_headings)]
+
+    assert remove_contents_pages([*contents, *body]) == body
+
+
+@pytest.mark.parametrize(
+    "lines",
+    [
+        [],
+        ["Uvod"],
+        ["Sadržaj", "Paket sadrži knjigu,", "člansku kartu,", "vodič", "i torbu."],
+        ["Uvod", "Članarina", "prvi red", "drugi red", "treći red"],
+    ],
+    ids=["no text", "title page", "opens with the word for contents", "fewer than half"],
+)
+def test_other_pages_are_kept(lines: list[str]) -> None:
+    pages = [make_text_page(1, lines), *make_chapters(first_page=2)]
+
+    assert remove_contents_pages(pages) == pages
+
+
+def test_summary_that_repeats_earlier_headings_is_kept() -> None:
+    pages = [*make_chapters(first_page=1), make_text_page(6, HEADINGS)]
 
     assert remove_contents_pages(pages) == pages
