@@ -2,11 +2,13 @@
 
 from pathlib import Path
 
-from config.env import get_env_variable
+import environ
+
+env = environ.Env()
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 
-SECRET_KEY = get_env_variable("DJANGO_SECRET_KEY")
+SECRET_KEY = env("DJANGO_SECRET_KEY")
 DEBUG = False
 ALLOWED_HOSTS: list[str] = []
 
@@ -32,11 +34,11 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": get_env_variable("POSTGRES_DB"),
-        "USER": get_env_variable("POSTGRES_USER"),
-        "PASSWORD": get_env_variable("POSTGRES_PASSWORD"),
-        "HOST": get_env_variable("POSTGRES_HOST"),
-        "PORT": get_env_variable("POSTGRES_PORT"),
+        "NAME": env("POSTGRES_DB"),
+        "USER": env("POSTGRES_USER"),
+        "PASSWORD": env("POSTGRES_PASSWORD"),
+        "HOST": env("POSTGRES_HOST"),
+        "PORT": env("POSTGRES_PORT"),
     }
 }
 
@@ -68,4 +70,4 @@ LOGGING = {
     },
 }
 
-OLLAMA_BASE_URL = get_env_variable("OLLAMA_BASE_URL")
+OLLAMA_BASE_URL = env("OLLAMA_BASE_URL")

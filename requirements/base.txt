@@ -1,4 +1,5 @@
 django==6.1.4
+django-environ==0.14.0
 djangorestframework==3.18.3
 pdfplumber==0.11.11
 pgvector==0.5.1
