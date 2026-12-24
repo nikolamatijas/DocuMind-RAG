@@ -1,9 +1,26 @@
 """Areas on a page, independent of the library that found them."""
 
+import math
+from dataclasses import dataclass
 from itertools import pairwise
 
-# x0, top, x1, bottom
-type Box = tuple[float, float, float, float]
+
+@dataclass(frozen=True)
+class Box:
+    """A rectangle in points, measured from the top left corner of the page."""
+
+    left: float
+    top: float
+    right: float
+    bottom: float
+
+    @property
+    def width(self) -> float:
+        return self.right - self.left
+
+    @property
+    def height(self) -> float:
+        return self.bottom - self.top
 
 
 def covered_share(page: Box, boxes: list[Box]) -> float:
@@ -11,16 +28,34 @@ def covered_share(page: Box, boxes: list[Box]) -> float:
 
     Scans are often sliced into strips and layers. Overlaps count once, and strips add up.
     """
-    clipped = [
-        (max(x0, page[0]), max(top, page[1]), min(x1, page[2]), min(bottom, page[3]))
-        for x0, top, x1, bottom in boxes
-    ]
-    edges = sorted({x for x0, _, x1, _ in clipped if x0 < x1 for x in (x0, x1)})
-    covered = 0.0
+    clipped = [_clip(box, page) for box in boxes]
+    visible = [box for box in clipped if box.width > 0 and box.height > 0]
+
+    # Cut the page at every box edge, so each box spans a column fully or not at all.
+    edges = sorted({edge for box in visible for edge in (box.left, box.right)})
+    covered_area = 0.0
     for left, right in pairwise(edges):
-        reached = page[1]
-        for x0, top, x1, bottom in sorted(clipped, key=lambda box: box[1]):
-            if x0 <= left and x1 >= right and bottom > max(top, reached):
-                covered += (right - left) * (bottom - max(top, reached))
-                reached = bottom
-    return covered / ((page[2] - page[0]) * (page[3] - page[1]))
+        in_column = [box for box in visible if box.left <= left and box.right >= right]
+        covered_area += (right - left) * _covered_height(in_column)
+    return covered_area / (page.width * page.height)
+
+
+def _clip(box: Box, page: Box) -> Box:
+    """Cut off what is outside the page. A box fully outside gets no width or height."""
+    return Box(
+        left=max(box.left, page.left),
+        top=max(box.top, page.top),
+        right=min(box.right, page.right),
+        bottom=min(box.bottom, page.bottom),
+    )
+
+
+def _covered_height(boxes: list[Box]) -> float:
+    """Return the height covered by at least one box, going from top to bottom."""
+    covered = 0.0
+    reached = -math.inf
+    for box in sorted(boxes, key=lambda box: box.top):
+        if box.bottom > reached:
+            covered += box.bottom - max(box.top, reached)
+            reached = box.bottom
+    return covered

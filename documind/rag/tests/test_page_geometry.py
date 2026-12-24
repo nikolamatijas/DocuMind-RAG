@@ -15,5 +15,5 @@ from documind.rag.page_geometry import Box, covered_share
     ],
     ids=["none", "full", "strips add up", "overlap counts once", "clipped", "outside"],
 )
-def test_covered_share(boxes: list[Box], expected: float) -> None:
-    assert covered_share((0, 0, 10, 20), boxes) == pytest.approx(expected)
+def test_covered_share(boxes: list[tuple[float, float, float, float]], expected: float) -> None:
+    assert covered_share(Box(0, 0, 10, 20), [Box(*box) for box in boxes]) == pytest.approx(expected)
