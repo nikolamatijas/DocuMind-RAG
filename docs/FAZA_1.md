@@ -38,7 +38,7 @@ Ukupno 11 dokumenata i 225 stranica.
 Posljedice po plan:
 
 - **OCR je obavezan.** Bez njega 5 od 11 dokumenata ne postoji za pretragu. Pregledani skenovi su čisti i čitljivi.
-- **Transliteracija nije potrebna u fazi 1.** Svi odabrani dokumenti su na latinici.
+- **Transliteracija nije potrebna u fazi 1.** Odabrani dokumenti su na latinici, osim dvije stranice sa primjerima u jednom skenu.
 - **Pravopis varira.** U jednom dokumentu se javlja „odredjivanje“ umjesto „određivanje“, pa se `đ` i `dj` moraju svoditi na isto.
 - **Jedan sken ima rotirane tabele.** To je najteži dokument za OCR.
 - **Razilaženje izvora se ne testira u fazi 1**, jer su stare verzije izostavljene.
@@ -181,7 +181,7 @@ Sve potvrđene odluke su u [ODLUKE.md](ODLUKE.md).
 
 1. **API ključ.** Potreban je od koraka 6. Upisuje se samo u `.env`.
 2. **RAG odluke, po koracima:**
-   - Korak 2: alat za OCR, skenirane tabele, ćirilica na dvije stranice jednog skena
+   - Korak 2: model za Tesseract, skenirane tabele
    - Korak 3: zapis tabela, strategija i veličina chunkova, overlap, dodati kontekst, polja `Chunk` modela
    - Korak 4: potvrda pitanja i odgovora, način mjerenja
    - Korak 5: normalizacija, stemming, identifikatori, način spajanja rezultata

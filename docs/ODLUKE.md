@@ -33,6 +33,16 @@ Kad se odluka promijeni, ovdje se mijenja tekst i datum, a u razlogu se navodi �
 
 **Napomena o zaglavlju tabele.** Bilo je dogovoreno i da se zaglavlje kolona prepiše na nastavak tabele kad nedostaje. Pregled je pokazao da takvog slučaja u digitalnim dokumentima nema: od 22 para, 20 ima ponovljeno zaglavlje, a u 2 na sljedećoj stranici počinje druga tabela. Prepisivanje bi tim dvjema dalo pogrešne nazive kolona, pa se ne uvodi. Pitanje se vraća kod skeniranih tabela, gdje nastavak ne ponavlja naziv reda.
 
+## OCR
+
+| Odluka | Razlog | Datum |
+|---|---|---|
+| **Tesseract**, iza našeg interfejsa | Na običnom tekstu griješi u oko 0,1% znakova, radi na procesoru u postojećem kontejneru i ima licencu Apache 2.0. [Istraživanje](ISTRAZIVANJE_OCR.md) | 24. 12. 2026. |
+| **Ugao stranice se otkriva i ispravlja prije OCR-a**, na svakoj stranici koja ide na OCR | Zarotirane tabele se inače ne mogu pročitati. Tesseractova provjera je tačno odredila ugao na svih 77 skeniranih stranica | 24. 12. 2026. |
+| **Ćirilica se za sada ne podržava**; OCR koristi samo model za srpsku latinicu | U korpusu su samo dvije takve stranice, sa primjerima oznaka i bez pravila. Njihov ćirilični tekst će biti pogrešno pročitan. Ćirilica dolazi u fazi 4 | 24. 12. 2026. |
+
+Model za Tesseract („best“ ili onaj iz Debiana) još nije izabran.
+
 ## Embeddings
 
 | Odluka | Razlog | Datum |
