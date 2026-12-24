@@ -1,7 +1,7 @@
 import pytest
 
-from documind.rag.cleaning import remove_contents_pages, remove_repeated_lines
-from documind.rag.extraction import PdfPage, Table, TextLine
+from documind.rag.reading.cleaning import remove_contents_pages, remove_repeated_lines
+from documind.rag.reading.page import PdfPage, Table, TextLine
 
 
 def make_page(number: int, *blocks: TextLine | Table) -> PdfPage:

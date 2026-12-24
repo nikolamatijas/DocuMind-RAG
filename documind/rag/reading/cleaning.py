@@ -4,7 +4,7 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass, replace
 
-from documind.rag.extraction import PdfPage, Table, TextLine
+from documind.rag.reading.page import PdfPage, Table, TextLine
 
 REPEATED_LINE_PAGE_SHARE = 0.5
 # With fewer pages, half of them is one page, and every line would count as repeated.

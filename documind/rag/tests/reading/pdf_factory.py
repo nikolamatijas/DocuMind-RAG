@@ -1,7 +1,15 @@
 """Builds small PDFs with invented text, so tests need no files."""
 
 # Letters outside ASCII get their own codes, named the way PDF fonts name them.
-_GLYPHS = {"Č": "Ccaron", "č": "ccaron", "ć": "cacute", "š": "scaron", "ž": "zcaron", "đ": "dcroat"}
+_GLYPHS = {
+    "Č": "Ccaron",
+    "č": "ccaron",
+    "ć": "cacute",
+    "Š": "Scaron",
+    "š": "scaron",
+    "ž": "zcaron",
+    "đ": "dcroat",
+}
 # A glyph name that says nothing about the letter, as in PDFs with a broken font.
 UNMAPPED = "\ue000"
 _GLYPHS[UNMAPPED] = "g1"

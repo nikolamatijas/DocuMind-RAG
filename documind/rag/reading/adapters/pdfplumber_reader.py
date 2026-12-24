@@ -9,7 +9,8 @@ from pdfminer.psexceptions import PSException
 from pdfplumber.page import Page
 from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
 
-from documind.rag.extraction import PdfPage, PdfReadError, Table, TextLine
+from documind.rag.reading.interfaces import PdfReadError
+from documind.rag.reading.page import PdfPage, Table, TextLine
 
 # In points. Filled shapes thinner than this are table lines, others are backgrounds.
 _MAX_LINE_WIDTH = 2
@@ -20,14 +21,18 @@ class PdfplumberReader:
 
     def read_pages(self, content: bytes) -> list[PdfPage]:
         pages: list[PdfPage] = []
+        page_number = None
         try:
             with pdfplumber.open(BytesIO(content)) as pdf:
                 for page in pdf.pages:
+                    page_number = page.page_number
                     pages.append(_read_page(page))
                     # Parsed characters stay cached otherwise, for every page of the file.
                     page.close()
         except (PdfminerException, MalformedPDFException, PSException) as error:
-            raise PdfReadError(f"Cannot read the PDF: {type(error).__name__}") from error
+            raise PdfReadError(
+                f"The PDF cannot be read: {type(error).__name__}.", page_number
+            ) from error
         if not pages:
             raise PdfReadError("The PDF has no pages.")
         return pages

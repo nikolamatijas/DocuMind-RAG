@@ -19,7 +19,7 @@ Pri razlici važi: plan tekuće faze → `PLAN.md` → specifikacija. Ako ovaj f
 
 ## Stanje
 
-**Završen je korak 1 faze 1:** Django projekat, Docker Compose i modeli `Document` i `DocumentVersion`. Iz koraka 2 postoje čitanje teksta po stranici, pravilo za OCR i upozorenja za sumnjive stranice i čitanje tabela po ćelijama i uklanjanje zaglavlja, podnožja i sadržaja (`documind/rag/`); sam OCR još ne postoji. Sve označeno sa „ciljno“ je planirano, ali nije napravljeno: provjeri da fajl ili komanda postoji prije nego što se na nju osloniš.
+**Završen je korak 1 faze 1:** Django projekat, Docker Compose i modeli `Document` i `DocumentVersion`. Iz koraka 2 postoji čitanje cijelog PDF-a (`build_document_reader()` u `documind/rag/configuration.py`): digitalni tekst i tabele, OCR za skenirane stranice, uklanjanje zaglavlja, podnožja i sadržaja. Skenirane tabele se još čitaju kao običan tekst, a ništa se ne upisuje u bazu. Sve označeno sa „ciljno“ je planirano, ali nije napravljeno: provjeri da fajl ili komanda postoji prije nego što se na nju osloniš.
 
 Kad promjena učini nešto ovdje netačnim (struktura, komanda, faza), ažuriraj ovaj fajl u istoj promjeni i skini oznaku „ciljno“ tek kad je stvar isprobana.
 
@@ -54,7 +54,7 @@ Raspored prati *Two Scoops of Django*: `config/` drži podešavanja, a sve Djang
 |---|---|---|
 | `config/` | `settings/` (`base`, `local`, `test`), čitanje env varijabli, root URL-ovi | – |
 | `documind/documents/` | Modeli `Document`, `DocumentVersion`; ciljno: `Chunk`, pravilo dostupnosti, komanda `ingest` | `rag/` samo iz komande |
-| `documind/rag/` | Čitanje PDF-a; ciljno: OCR, chunking, embeddings, pretraga, generisanje | modele iz `documents/` |
+| `documind/rag/` | Čitanje PDF-a, OCR; ciljno: chunking, embeddings, pretraga, generisanje | modele iz `documents/` |
 | `documind/api/` (ciljno) | HTTP: validacija, poziv servisa, serijalizacija | `rag/`, `documents/` |
 | `documind/evaluation/` (ciljno) | Pitanja, metrike, komanda `evaluate` | `rag/`, `documents/` |
 | `requirements/` | `base.txt` za aplikaciju, `local.txt` za razvoj i testove | – |
@@ -62,6 +62,7 @@ Raspored prati *Two Scoops of Django*: `config/` drži podešavanja, a sve Djang
 
 - Aplikacija se pravi tek kad dobije prvi stvarni kod. Testovi su u `tests/` unutar svoje aplikacije.
 - `DJANGO_SETTINGS_MODULE` dolazi iz okruženja, bez podrazumijevane vrijednosti. `production` podešavanja se dodaju u fazi 5.
+- `rag/` je podijeljen po koracima obrade: `reading/` (PDF → stranice), a ciljno i `chunking/`, `embeddings/`, `retrieval/`, `generation/`. U koraku je `service.py` ulazna tačka, `interfaces.py` opisuje zamjenjive alate, a `adapters/` ih implementira. Alate bira samo `rag/configuration.py`. Testovi prate istu podjelu u `rag/tests/`.
 - `rag/` ne uvozi `api/` ni `evaluation/` i ne zna za HTTP, komandnu liniju ni `source/`. Prima sadržaj i metapodatke, jer će ga upload u fazi 2 zvati istim kodom kao `ingest`.
 - Modeli u `documents/` ne uvoze `rag/`; samo komanda ga poziva. Tako nema kružne zavisnosti.
 - Niko ne uvozi iz `api/`. Ako je logika iz view-a potrebna drugdje, pripada servisu.
