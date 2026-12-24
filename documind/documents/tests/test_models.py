@@ -3,6 +3,7 @@ import datetime
 import pytest
 from django.db import IntegrityError, connection
 
+from documind.documents.enums import DateSource
 from documind.documents.models import Document, DocumentVersion
 
 pytestmark = pytest.mark.django_db
@@ -19,7 +20,7 @@ def create_version(document: Document, **overrides: object) -> DocumentVersion:
         "file_name": "handbook.pdf",
         "checksum_sha256": "a" * 64,
         "document_date": datetime.date(2025, 1, 1),
-        "date_source": DocumentVersion.DateSource.MANUAL,
+        "date_source": DateSource.MANUAL,
     }
     return DocumentVersion.objects.create(document=document, **(fields | overrides))
 

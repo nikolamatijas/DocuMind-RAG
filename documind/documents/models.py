@@ -3,6 +3,8 @@
 from django.db import models
 from django.db.models import Q
 
+from documind.documents.enums import DateSource
+
 
 class Document(models.Model):
     """A business document, independent of how many times its content changed."""
@@ -17,14 +19,6 @@ class Document(models.Model):
 
 class DocumentVersion(models.Model):
     """One concrete file of a document. Search only ever uses the active version."""
-
-    class DateSource(models.TextChoices):
-        """Where document_date came from, which tells how far it can be trusted."""
-
-        MANUAL = "manual"
-        FILE_METADATA = "file_metadata"
-        SOURCE_SYSTEM = "source_system"
-        UPLOAD = "upload"
 
     document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="versions")
     number = models.PositiveIntegerField()
@@ -53,7 +47,7 @@ class DocumentVersion(models.Model):
                 name="document_version_checksum_format",
             ),
             models.CheckConstraint(
-                condition=Q(date_source__in=["manual", "file_metadata", "source_system", "upload"]),
+                condition=Q(date_source__in=DateSource.values),
                 name="document_version_date_source_valid",
             ),
         )
