@@ -48,7 +48,7 @@ Posljedice po plan:
 
 ```text
 source/*.pdf
-  → tekst po stranici (PyMuPDF; ako teksta nema → OCR)
+  → tekst po stranici (pdfplumber; ako stranici treba OCR → OCR)
   → čišćenje → chunking → embeddings → PostgreSQL
 
 pitanje
@@ -63,6 +63,7 @@ pitanje
 | Backend | Django + DRF, Python 3.15 u kontejneru | Najnovije stabilne verzije biblioteka, tačno fiksirane. Lokalna verzija Pythona nije bitna |
 | Baza | PostgreSQL + pgvector, port **5433** | Na 5432 već nešto sluša na mašini |
 | Embeddings | BGE-M3 preko Ollama u Dockeru | RTX 4060 sa 8 GB VRAM-a bi trebalo da bude dovoljan |
+| Čitanje PDF-a | `pdfplumber`, iza interfejsa | [Istraživanje](ISTRAZIVANJE_PDF.md) |
 | OCR | Tesseract, `srp_latn` | Radi lokalno; kvalitet se provjerava u koraku 2 |
 | LLM | Anthropic API, početno `claude-opus-5-6` | Mijenja se konfiguracijom; u koraku 6 se poredi sa `claude-sonnet-5-6` |
 
@@ -70,7 +71,7 @@ Vector indeks nije potreban. Za ovoliki korpus tačna pretraga je dovoljna i ne 
 
 ## Koraci
 
-> **Konkretne vrijednosti i postupci u koracima 2–6 su prijedlozi, a ne odluke.** Prije svakog koraka objašnjavaju se opcije, a bira korisnik. Važi samo ono što je u [donesenim odlukama](#donesene-odluke).
+> **Konkretne vrijednosti i postupci u koracima 2–6 su prijedlozi, a ne odluke.** Prije svakog koraka objašnjavaju se opcije, a bira korisnik. Važi samo ono što je u [donesenim odlukama](ODLUKE.md).
 
 ### 1. Inicijalizacija – završeno 23. 12. 2026.
 - Django projekat, Docker Compose (`api`, `db`, `ollama`), `.env.example`, pytest i ruff.
@@ -79,10 +80,11 @@ Vector indeks nije potreban. Za ovoliki korpus tačna pretraga je dovoljna i ne 
 - **Provjera:** `docker compose up` diže sve servise, a migracije prolaze.
 
 ### 2. Ekstrakcija i OCR
-- PyMuPDF za tekst; stranica gotovo bez teksta ide na OCR.
+- `pdfplumber` za tekst, iza našeg interfejsa. Odluka o OCR-u se donosi za svaku stranicu: ispod 50 znakova bez razmaka ide na OCR.
 - Rotirane stranice se ispravljaju prije OCR-a.
 - Rezultat OCR-a se kešira po checksumu, da se ne ponavlja pri svakoj promjeni chunkinga.
-- Uklanjaju se zaglavlja, podnožja i stranice sadržaja. Tabele se čuvaju kao Markdown.
+- Tabele se čitaju po ćelijama i čuvaju kao redovi i ćelije; zapis za pretragu se bira u koraku 3.
+- Uklanjaju se zaglavlja, podnožja i stranice sadržaja.
 - **Provjera:** ručni pregled po 2 stranice iz svakog skena. Ako Tesseract nije dovoljno dobar, tražimo alternativu prije nastavka.
 
 ### 3. Chunking i učitavanje
@@ -96,9 +98,9 @@ Vector indeks nije potreban. Za ovoliki korpus tačna pretraga je dovoljna i ne 
 - **Provjera:** drugo pokretanje ne mijenja broj chunkova, a svaki chunk ima ispravan vektor.
 
 ### 4. Evaluacioni skup i prvo mjerenje
-- 30 pitanja u YAML-u: 22 obična, 4 sa identifikatorima, 4 bez odgovora.
+- 35 pitanja u YAML-u: 25 običnih, 5 sa identifikatorima, 5 bez odgovora. Nacrt se pravi prije koraka 2, a komanda i mjerenje ostaju ovdje.
 - Svako pitanje ima očekivani dokument i stranicu. Nacrt pišem ja, a **ti potvrđuješ** pitanja i odgovore.
-- Trećina pitanja se ne koristi za podešavanje, nego samo za završnu provjeru.
+- Trećina pitanja (12) se ne koristi za podešavanje, nego samo za završnu provjeru. Stoji u posebnom fajlu, `source/evaluation/holdout.yaml`; ostala su u `source/evaluation/questions.yaml`.
 - Komanda: `python manage.py evaluate`
 - **Provjera:** postoji prvi izmjeren rezultat za čistu semantic pretragu.
 
@@ -173,16 +175,14 @@ source/                  korpus (nije u gitu)
 
 ## Donesene odluke
 
-- **Slanje sadržaja u cloud: dozvoljeno bez ograničenja za početak** (23. 12. 2026). Cijeli dokumenti smiju ka cloud providerima za LLM, embeddings i OCR. Privatnost se uvodi u kasnijim fazama, a lokalni LLM ostaje u fazi 4. Ova odluka sama ne mijenja izabrane alate.
-- **Manji početni korpus** (23. 12. 2026). Izostavljaju se dokumenti na ćirilici i stare verzije. Vraćaju se u fazi 4, uz transliteraciju i prikaz razilaženja izvora.
-- **Embeddings: BGE-M3 preko Ollame, za sada** (23. 12. 2026). [Istraživanje](ISTRAZIVANJE_EMBEDDING.md) preporučuje TEI zbog prijavljenih problema sa ovim modelom u Ollami: `NaN` greške i promjena vektora poslije 512 tokena. Na TEI se prelazi ako se neki od njih pojavi kod nas i ne riješi novijom verzijom Ollame.
+Sve potvrđene odluke su u [ODLUKE.md](ODLUKE.md).
 
 ## Odluke koje čekaju potvrdu
 
 1. **API ključ.** Potreban je od koraka 6. Upisuje se samo u `.env`.
 2. **RAG odluke, po koracima:**
-   - Korak 2: alat za OCR, čišćenje teksta, zapis tabela
-   - Korak 3: strategija i veličina chunkova, overlap, dodati kontekst, polja `Chunk` modela
-   - Korak 4: sastav evaluacionog skupa i način mjerenja
+   - Korak 2: alat za OCR, skenirane tabele, ćirilica na dvije stranice jednog skena
+   - Korak 3: zapis tabela, strategija i veličina chunkova, overlap, dodati kontekst, polja `Chunk` modela
+   - Korak 4: potvrda pitanja i odgovora, način mjerenja
    - Korak 5: normalizacija, stemming, identifikatori, način spajanja rezultata
    - Korak 6: LLM, broj chunkova u kontekstu, prompt i citati

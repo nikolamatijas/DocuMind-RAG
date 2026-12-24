@@ -1,0 +1,46 @@
+# Donesene odluke
+
+Ovdje su sve odluke o tome kako se sistem ponaša i čime se pravi. Upisuju se tek kad ih korisnik potvrdi. Ono što još čeka odgovor je u [planu faze](FAZA_1.md#odluke-koje-čekaju-potvrdu), a mjerenja i alternative su u istraživanjima.
+
+Kad se odluka promijeni, ovdje se mijenja tekst i datum, a u razlogu se navodi šta je važilo ranije.
+
+## Opšte
+
+| Odluka | Razlog | Datum |
+|---|---|---|
+| **Sadržaj smije u cloud** za LLM, embeddings i OCR, uključujući cijele dokumente | Privatnost se uvodi kasnije, a lokalni LLM ostaje u fazi 4. Ovo samo po sebi ne mijenja izabrane alate | 23. 12. 2026. |
+| **Zamjenjivi alati idu iza našeg interfejsa**: čitanje PDF-a, OCR, embeddings, LLM | Zamjena je novi adapter i promjena konfiguracije. Ostatak koda ne uvozi biblioteku direktno. Drugi adapter se ne piše unaprijed | 24. 12. 2026. |
+
+## Dokumenti i korpus
+
+| Odluka | Razlog | Datum |
+|---|---|---|
+| **Početni korpus ima 11 dokumenata**, bez ćiriličnih dokumenata i starih verzija | Vraćaju se u fazi 4, uz transliteraciju i prikaz razilaženja izvora | 23. 12. 2026. |
+| **Verzije dokumenta su redni brojevi: 1, 2, 3...** | Broj se može dodijeliti sam. Major.minor traži da neko procijeni koliko je izmjena velika | 24. 12. 2026. |
+
+## Čitanje PDF-a
+
+| Odluka | Razlog | Datum |
+|---|---|---|
+| **`pdfplumber` za početak** | Tačan kao PyMuPDF, a MIT licenca ne ograničava zatvoren proizvod. [Istraživanje](ISTRAZIVANJE_PDF.md) | 24. 12. 2026. |
+| **O OCR-u se odlučuje za svaku stranicu posebno**: ispod 50 znakova, bez razmaka, ide na OCR | Prag štiti od skena sa digitalno dodatim brojem strane. Na korpusu daje isto što i „nema nijednog znaka“. [Istraživanje](ISTRAZIVANJE_OCR_DETEKCIJA.md) | 24. 12. 2026. |
+| **Sumnjiva stranica se učitava i prijavljuje**: slike pokrivaju bar 50% površine, bar 3% znakova je neispravno ili OCR nije vratio ništa | Automatski OCR bi pogodio i ispravne stranice sa slikom u pozadini | 24. 12. 2026. |
+| **Tabele se čitaju ćeliju po ćeliju**, a njihov tekst se ne ponavlja u običnom tekstu | Čitanje red po red miješa tekst susjednih ćelija | 24. 12. 2026. |
+| **Tabela preko dvije stranice ostaje u dva dijela** | Stranica u citatu ostaje tačna. Vidi napomenu ispod | 24. 12. 2026. |
+| **Uklanja se red koji se ponavlja na istoj visini na bar pola stranica**, a brojevi se pri poređenju zanemaruju. Računaju se samo stranice sa tekstom, a red mora biti na najmanje 3 | Zaglavlja i podnožja bi ušla u mnoge chunkove. Prag od pola stranica čuva naslove članova, koji se na istoj visini javljaju na 27% stranica zakona | 24. 12. 2026. |
+| **Izostavlja se stranica čiji je prvi red „Sadržaj“** | Pominje sve teme, a ne sadrži nijedan odgovor | 24. 12. 2026. |
+
+**Napomena o zaglavlju tabele.** Bilo je dogovoreno i da se zaglavlje kolona prepiše na nastavak tabele kad nedostaje. Pregled je pokazao da takvog slučaja u digitalnim dokumentima nema: od 22 para, 20 ima ponovljeno zaglavlje, a u 2 na sljedećoj stranici počinje druga tabela. Prepisivanje bi tim dvjema dalo pogrešne nazive kolona, pa se ne uvodi. Pitanje se vraća kod skeniranih tabela, gdje nastavak ne ponavlja naziv reda.
+
+## Embeddings
+
+| Odluka | Razlog | Datum |
+|---|---|---|
+| **Lokalni BGE-M3 preko Ollame** | Potvrđeno i poslije revizije istraživanja za srpski i engleski. Poređenje više modela preko OpenRoutera, sa Qwen3-Embedding-8B kao glavnim kandidatom, ostaje za [fazu 6](PLAN.md#faze). [Istraživanje](ISTRAZIVANJE_EMBEDDING.md) | 23. 12. 2026. |
+| **Na TEI se prelazi ako se kod nas pojave `NaN` greške ili promjena vektora poslije 512 tokena**, a novija Ollama to ne riješi | Istraživanje preporučuje TEI zbog tih prijavljenih problema | 23. 12. 2026. |
+
+## Evaluacija
+
+| Odluka | Razlog | Datum |
+|---|---|---|
+| **35 pitanja, nacrt prije koraka 2** | Pitanja ne zavise od chunkinga ni modela. Važe tek kad ih korisnik potvrdi | 24. 12. 2026. |
