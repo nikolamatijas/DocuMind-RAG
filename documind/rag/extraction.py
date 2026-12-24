@@ -8,8 +8,7 @@ from typing import Protocol
 # a digitally added page number is not mistaken for a page that has its text.
 OCR_MIN_CHARACTERS = 50
 
-# Pages that keep their embedded text but may be hiding a scan or a broken font.
-WARN_IMAGE_SHARE = 0.5
+# Pages that keep their embedded text but may have a broken font.
 WARN_BROKEN_CHARACTER_SHARE = 0.03
 
 
@@ -30,16 +29,15 @@ class Table:
 
 @dataclass(frozen=True)
 class PdfPage:
-    """Content embedded in one page, with signals that tell how far to trust it.
+    """Content embedded in one page, with a signal that tells how far to trust it.
 
     Blocks go from top to bottom.
 
-    The number is the physical page, counted from 1. Shares go from 0 to 1.
+    The number is the physical page, counted from 1. The share goes from 0 to 1.
     """
 
     number: int
     blocks: tuple[TextLine | Table, ...]
-    image_share: float
     broken_character_share: float
 
     @property
@@ -57,7 +55,6 @@ class PdfPage:
 class PageWarning(StrEnum):
     """Why someone should look at a page whose embedded text was used."""
 
-    LARGE_IMAGE = "large_image"
     BROKEN_CHARACTERS = "broken_characters"
 
 
@@ -81,8 +78,6 @@ def page_warnings(page: PdfPage) -> list[PageWarning]:
     if needs_ocr(page):
         return []
     warnings = []
-    if page.image_share >= WARN_IMAGE_SHARE:
-        warnings.append(PageWarning.LARGE_IMAGE)
     if page.broken_character_share >= WARN_BROKEN_CHARACTER_SHARE:
         warnings.append(PageWarning.BROKEN_CHARACTERS)
     return warnings

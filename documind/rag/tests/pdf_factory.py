@@ -8,18 +8,13 @@ _GLYPHS[UNMAPPED] = "g1"
 _CODES = {letter: 128 + index for index, letter in enumerate(_GLYPHS)}
 
 
-# x, y, width and height in points, from the bottom left corner of a 595 x 842 page.
-type ImageBox = tuple[int, int, int, int]
-
-
 def build_pdf(
     pages: list[list[str]],
-    images: dict[int, list[ImageBox]] | None = None,
     drawings: dict[int, bytes] | None = None,
 ) -> bytes:
     """Return a PDF with one page per item; each item lists the lines of that page.
 
-    Images and drawings are given by page number, counted from 1.
+    Drawings are given by page number, counted from 1.
     """
     names = " ".join(f"/{name}" for name in _GLYPHS.values())
     kids = " ".join(f"{4 + 2 * index} 0 R" for index in range(len(pages)))
@@ -34,9 +29,6 @@ def build_pdf(
     for index, lines in enumerate(pages):
         shown = b" ".join(b"<" + _encode(line).hex().encode() + b"> Tj T*" for line in lines)
         stream = b"BT /F1 12 Tf 14 TL 72 770 Td " + shown + b" ET"
-        for x, y, width, height in (images or {}).get(index + 1, []):
-            stream += f" q {width} 0 0 {height} {x} {y} cm ".encode()
-            stream += b"BI /W 1 /H 1 /CS /G /BPC 8 ID \x80 EI Q"
         stream += b" " + (drawings or {}).get(index + 1, b"")
         objects.append(
             (

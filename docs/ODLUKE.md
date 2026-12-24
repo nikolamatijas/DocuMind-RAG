@@ -24,7 +24,8 @@ Kad se odluka promijeni, ovdje se mijenja tekst i datum, a u razlogu se navodi �
 |---|---|---|
 | **`pdfplumber` za početak** | Tačan kao PyMuPDF, a MIT licenca ne ograničava zatvoren proizvod. [Istraživanje](ISTRAZIVANJE_PDF.md) | 24. 12. 2026. |
 | **O OCR-u se odlučuje za svaku stranicu posebno**: ispod 50 znakova, bez razmaka, ide na OCR | Prag štiti od skena sa digitalno dodatim brojem strane. Na korpusu daje isto što i „nema nijednog znaka“. [Istraživanje](ISTRAZIVANJE_OCR_DETEKCIJA.md) | 24. 12. 2026. |
-| **Sumnjiva stranica se učitava i prijavljuje**: slike pokrivaju bar 50% površine, bar 3% znakova je neispravno ili OCR nije vratio ništa | Automatski OCR bi pogodio i ispravne stranice sa slikom u pozadini | 24. 12. 2026. |
+| **Sumnjiva stranica se učitava i prijavljuje**: bar 3% znakova je neispravno ili OCR nije vratio ništa | Automatski OCR bi pogodio i ispravne stranice | 24. 12. 2026. |
+| **Provjera velikih slika je pomjerena u [fazu 2](PLAN.md#faze)**: upozorenje kad slike pokrivaju bar 50% stranice, jer to može biti sken sa pogrešno prepoznatim skrivenim tekstom | U početnom korpusu nema nijedne takve stranice od 256, a rizik dolazi sa uploadom. Kod je bio napisan i testiran, pa se može preuzeti iz commita `856e25a`. [Istraživanje](ISTRAZIVANJE_OCR_DETEKCIJA.md) | 24. 12. 2026. |
 | **Tabele se čitaju ćeliju po ćeliju**, a njihov tekst se ne ponavlja u običnom tekstu | Čitanje red po red miješa tekst susjednih ćelija | 24. 12. 2026. |
 | **Tabela preko dvije stranice ostaje u dva dijela** | Stranica u citatu ostaje tačna. Vidi napomenu ispod | 24. 12. 2026. |
 | **Uklanja se red koji se ponavlja na istoj visini na bar pola stranica**, a brojevi se pri poređenju zanemaruju. Računaju se samo stranice sa tekstom, a red mora biti na najmanje 3 | Zaglavlja i podnožja bi ušla u mnoge chunkove. Prag od pola stranica čuva naslove članova, koji se na istoj visini javljaju na 27% stranica zakona | 24. 12. 2026. |

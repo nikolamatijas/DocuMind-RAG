@@ -5,7 +5,7 @@ from documind.rag.extraction import PdfPage, Table, TextLine
 
 
 def make_page(number: int, *blocks: TextLine | Table) -> PdfPage:
-    return PdfPage(number=number, blocks=blocks, image_share=0, broken_character_share=0)
+    return PdfPage(number=number, blocks=blocks, broken_character_share=0)
 
 
 def test_footer_with_page_number_is_removed_and_the_rest_stays() -> None:

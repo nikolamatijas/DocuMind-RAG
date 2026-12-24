@@ -11,9 +11,8 @@ from documind.rag.extraction import (
     page_warnings,
 )
 from documind.rag.pdfplumber_reader import PdfplumberReader
-from documind.rag.tests.pdf_factory import UNMAPPED, ImageBox, build_pdf, draw_table
+from documind.rag.tests.pdf_factory import UNMAPPED, build_pdf, draw_table
 
-FULL_PAGE = (0, 0, 595, 842)
 LONG_LINE = "Knjiga se vraća u roku od 21 dan, a članarina se plaća jednom godišnje."
 
 
@@ -93,28 +92,24 @@ def test_unreadable_file_is_an_error_not_an_empty_result(reader: PdfReader, cont
     ids=["scan", "scan with page number", "below", "at threshold", "whitespace ignored"],
 )
 def test_page_with_little_text_needs_ocr(text: str, expected: bool) -> None:
-    page = PdfPage(
-        number=1, blocks=(TextLine(text, top=60),), image_share=0, broken_character_share=0
-    )
+    page = PdfPage(number=1, blocks=(TextLine(text, top=60),), broken_character_share=0)
 
     assert needs_ocr(page) is expected
 
 
 @pytest.mark.parametrize(
-    ("line", "images", "expected"),
+    ("line", "expected"),
     [
-        (LONG_LINE, [], []),
-        (LONG_LINE, [(0, 0, 595, 400)], []),
-        (LONG_LINE, [FULL_PAGE], [PageWarning.LARGE_IMAGE]),
-        (LONG_LINE + UNMAPPED, [], []),
-        (LONG_LINE + UNMAPPED * 3, [], [PageWarning.BROKEN_CHARACTERS]),
-        ("7", [FULL_PAGE], []),
+        (LONG_LINE, []),
+        (LONG_LINE + UNMAPPED, []),
+        (LONG_LINE + UNMAPPED * 3, [PageWarning.BROKEN_CHARACTERS]),
+        (UNMAPPED, []),
     ],
-    ids=["clean", "smaller image", "large image", "one bad letter", "broken font", "goes to OCR"],
+    ids=["clean", "one bad letter", "broken font", "goes to OCR"],
 )
 def test_suspicious_page_gives_a_warning(
-    reader: PdfReader, line: str, images: list[ImageBox], expected: list[PageWarning]
+    reader: PdfReader, line: str, expected: list[PageWarning]
 ) -> None:
-    [page] = reader.read_pages(build_pdf([[line]], images={1: images}))
+    [page] = reader.read_pages(build_pdf([[line]]))
 
     assert page_warnings(page) == expected

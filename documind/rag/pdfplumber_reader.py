@@ -10,7 +10,6 @@ from pdfplumber.page import Page
 from pdfplumber.utils.exceptions import MalformedPDFException, PdfminerException
 
 from documind.rag.extraction import PdfPage, PdfReadError, Table, TextLine
-from documind.rag.page_geometry import Box, covered_share
 
 # In points. Filled shapes thinner than this are table lines, others are backgrounds.
 _MAX_LINE_WIDTH = 2
@@ -37,11 +36,9 @@ class PdfplumberReader:
 def _read_page(page: Page) -> PdfPage:
     characters = [char["text"] for char in page.chars if not char["text"].isspace()]
     broken = sum(_is_broken(character) for character in characters)
-    images = [Box(image["x0"], image["top"], image["x1"], image["bottom"]) for image in page.images]
     return PdfPage(
         number=page.page_number,
         blocks=_read_blocks(page),
-        image_share=covered_share(Box(*page.bbox), images),
         broken_character_share=broken / len(characters) if characters else 0.0,
     )
 
