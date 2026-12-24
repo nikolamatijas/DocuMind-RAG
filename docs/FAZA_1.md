@@ -82,7 +82,7 @@ Vector indeks nije potreban. Za ovoliki korpus tačna pretraga je dovoljna i ne 
 ### 2. Ekstrakcija i OCR
 - `pdfplumber` za tekst, iza našeg interfejsa. Odluka o OCR-u se donosi za svaku stranicu: ispod 50 znakova bez razmaka ide na OCR.
 - Rotirane stranice se ispravljaju prije OCR-a.
-- Rezultat OCR-a se kešira po checksumu, da se ne ponavlja pri svakoj promjeni chunkinga.
+- Slovo „ı“ iz OCR-a se ispravlja po [pravilima](ODLUKE.md#ocr). Keš za OCR se za sada ne pravi.
 - Tabele se čitaju po ćelijama i čuvaju kao redovi i ćelije; zapis za pretragu se bira u koraku 3.
 - Uklanjaju se zaglavlja, podnožja i stranice sadržaja.
 - **Provjera:** ručni pregled po 2 stranice iz svakog skena. Ako Tesseract nije dovoljno dobar, tražimo alternativu prije nastavka.
@@ -152,13 +152,15 @@ Vrijednosti su samo primjer oblika. `retrieved` služi za debagovanje: pokazuje 
 
 ## Struktura projekta
 
-Prati *Two Scoops of Django*. `rag/`, `api/` i `evaluation/` nastaju kada dođu na red.
+Prati *Two Scoops of Django*. `api/`, `evaluation/` i folderi u `rag/` nastaju kada dođu na red.
 
 ```text
 config/                  podešavanja (settings/base, local, test), URL-ovi
 documind/
   documents/             modeli i komanda ingest
-  rag/                   ekstrakcija, OCR, chunking, embeddings, pretraga, generisanje
+  rag/                   configuration.py bira alate; folder po koraku obrade
+    reading/             PDF → stranice: service, interfaces, pravila, adapters/
+                         kasnije chunking/, embeddings/, retrieval/, generation/
   api/                   POST /api/ask
   evaluation/            pitanja i komanda evaluate
 requirements/            base.txt, local.txt
@@ -181,7 +183,7 @@ Sve potvrđene odluke su u [ODLUKE.md](ODLUKE.md).
 
 1. **API ključ.** Potreban je od koraka 6. Upisuje se samo u `.env`.
 2. **RAG odluke, po koracima:**
-   - Korak 2: model za Tesseract, skenirane tabele
+   - Korak 2: skenirane tabele
    - Korak 3: zapis tabela, strategija i veličina chunkova, overlap, dodati kontekst, polja `Chunk` modela
    - Korak 4: potvrda pitanja i odgovora, način mjerenja
    - Korak 5: normalizacija, stemming, identifikatori, način spajanja rezultata

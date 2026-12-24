@@ -119,6 +119,23 @@ Surya bez GPU-a radi, ali joj treba oko 55 s po stranici.
 - **Surya:** [licenca](https://huggingface.co/datalab-to/surya-ocr-2.5/raw/main/LICENSE) ne dozvoljava poslovnu upotrebu firmama sa više od 5 mil. USD godišnjeg prihoda ili prikupljenog kapitala, ni firmama čiji proizvod konkuriše Datalabovom. Tačka 8 traži da se ista licenca primijeni i na **izlaz** modela. Prije upotrebe u proizvodu treba pravni savjet ili plaćena licenca.
 - **Python 3.15:** „ne“ znači da instalacija iz gotovih paketa danas ne uspijeva. Najčešći razlog je `onnxruntime`, koji [nema paket za 3.15](https://pypi.org/project/onnxruntime/#files). Takav alat bi radio kao **odvojen kontejner**; za Docling postoji [zvanični](https://github.com/docling-project/docling-serve) (CPU verzija oko 4,4 GB).
 
+## Naknadno poređenje modela
+
+Datum: 24. 12. 2026. Tesseract 5.5.0, 300 dpi: 59 digitalnih stranica pravnog teksta, gdje je tačan tekst poznat, i 75 latiničnih stranica skenova.
+
+| | Debian | „best“ |
+|---|---|---|
+| „i“ pročitano kao „ı“ u pravnom tekstu (od 9.354) | 616 | 591 |
+| Isto na skenovima | 3 | 3 |
+| CER pravnog teksta | 0,69% | 0,68% |
+| CER kad se „ı“ zamijeni sa „i“ | 0,29% | 0,30% |
+| Vrijeme po skeniranoj stranici, 10 uporedo | 3,5 s | 5,1 s |
+
+- **„best“ ne rješava grešku sa slovom „i“.** Razlike među modelima su u granicama šuma, pa prethodna preporuka modela „best“ (na osnovu 4 stranice) više ne važi.
+- **Zabrana znaka „ı“ u Tesseractu nije dobra:** u oko četvrtini slučajeva cijela riječ nestane, a dio postane „1“ ili „I“.
+- Oba modela u pravnom tekstu oko 290 puta čitaju „j“ kao „J“. Na skenovima to nije nađeno.
+- Skenovi nemaju tačan tekst za poređenje, pa se greška koju prave oba modela ne vidi.
+
 ## Ostale opcije (nisu testirane)
 
 ### Lokalne
@@ -174,7 +191,7 @@ Zašto ne odmah jači alat: uvodi poseban kontejner, više memorije i novu zavis
 
 1. **Engine za fazu 1:** Tesseract (preporuka) ili poseban servis sa PaddleOCR-VL?
 2. **Tabele:** prihvatamo li mali sopstveni kod za čitanje po ćelijama? Bez njega se u skenu sa tabelom gubi veza između naziva i broja.
-3. **Model za Tesseract:** „best“ (preporuka, malo tačniji) ili onaj iz Debiana (jednostavnija instalacija)?
+3. **Model za Tesseract:** izabran je onaj iz Debiana, vidi [naknadno poređenje](#naknadno-poređenje-modela).
 4. **Zapis tabele za RAG** (red po red, Markdown ili nešto treće) je posebna odluka i ovdje nije mjeren.
 
 ## Ograničenja i neprovjereno

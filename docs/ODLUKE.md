@@ -10,6 +10,7 @@ Kad se odluka promijeni, ovdje se mijenja tekst i datum, a u razlogu se navodi �
 |---|---|---|
 | **Sadržaj smije u cloud** za LLM, embeddings i OCR, uključujući cijele dokumente | Privatnost se uvodi kasnije, a lokalni LLM ostaje u fazi 4. Ovo samo po sebi ne mijenja izabrane alate | 23. 12. 2026. |
 | **Zamjenjivi alati idu iza našeg interfejsa**: čitanje PDF-a, OCR, embeddings, LLM | Zamjena je novi adapter i promjena konfiguracije. Ostatak koda ne uvozi biblioteku direktno. Drugi adapter se ne piše unaprijed | 24. 12. 2026. |
+| **Env varijable čita `django-environ`** | Poznata biblioteka umjesto sopstvenih funkcija, sa podrškom za brojeve, liste i adrese baza. Prazna obavezna vrijednost se više ne prijavljuje pri pokretanju, a neispravan broj daje grešku bez imena varijable | 24. 12. 2026. |
 
 ## Dokumenti i korpus
 
@@ -40,8 +41,25 @@ Kad se odluka promijeni, ovdje se mijenja tekst i datum, a u razlogu se navodi �
 | **Tesseract**, iza našeg interfejsa | Na običnom tekstu griješi u oko 0,1% znakova, radi na procesoru u postojećem kontejneru i ima licencu Apache 2.0. [Istraživanje](ISTRAZIVANJE_OCR.md) | 24. 12. 2026. |
 | **Ugao stranice se otkriva i ispravlja prije OCR-a**, na svakoj stranici koja ide na OCR | Zarotirane tabele se inače ne mogu pročitati. Tesseractova provjera je tačno odredila ugao na svih 77 skeniranih stranica | 24. 12. 2026. |
 | **Ćirilica se za sada ne podržava**; OCR koristi samo model za srpsku latinicu | U korpusu su samo dvije takve stranice, sa primjerima oznaka i bez pravila. Njihov ćirilični tekst će biti pogrešno pročitan. Ćirilica dolazi u fazi 4 | 24. 12. 2026. |
+| **Model `srp_latn` iz Debiana** | Tačnost je ista kao kod modela „best“, a oko 1,5 puta je brži i instalira se uz Tesseract. [Poređenje](ISTRAZIVANJE_OCR.md#naknadno-poređenje-modela) | 24. 12. 2026. |
+| **Ako čitanje jedne stranice ne uspije, cijeli dokument je neuspio**, a greška navodi broj stranice | Inače bi dokument bio u pretrazi bez te stranice, a to niko ne bi primijetio | 24. 12. 2026. |
+| **Slika stranice se pravi na 300 dpi**; mijenja se varijablom `OCR_DPI` | Sva mjerenja OCR-a su rađena na 300 dpi. Promjena znači ponovnu obradu skenova | 24. 12. 2026. |
+| **OCR za sada čita samo jedan jezik**; više jezika dolazi kad se bude radila višejezičnost | Svi skenovi u fazi 1 su na srpskom. Prijedlog za kasnije: jezik se upisuje uz dokument, a srpska latinica je podrazumijevana. Tada i ispravljanje „ı“ mora zavisiti od jezika, jer bi na turskom kvarilo tekst | 24. 12. 2026. |
+| **„ı“ se ispravlja u „i“ samo kad to pokazuje ostatak riječi**, i samo u tekstu iz OCR-a. Pravila su ispod | Tesseract često pogrešno pročita „i“, a slijepa zamjena bi mogla promijeniti broj ili strano ime. Na 59 stranica zakona ispravljeno je 787 slova, od toga je 786 riječi potpuno tačno, a 2 slova su ostavljena | 24. 12. 2026. |
+| **Cifra „1“ se ne ispravlja u „i“** | Pogrešan broj člana, roka ili iznosa je gori od pogrešnog slova | 24. 12. 2026. |
+| **Čuva se ispravljeni tekst, a ne i sirovi tekst iz OCR-a** | Original je PDF, a sirovi tekst se iz njega može ponovo dobiti | 24. 12. 2026. |
+| **Keš za OCR se za sada ne pravi**; ponovo se razmatra u fazi 4 | Štedi samo vrijeme, a uvodi rizik da se koristi zastario tekst. OCR 77 stranica traje nekoliko minuta. Ranije se uvodi samo ako čekanje počne da smeta pri podešavanju chunkinga | 24. 12. 2026. |
 
-Model za Tesseract („best“ ili onaj iz Debiana) još nije izabran.
+**Pravila za „ı“**, redom:
+
+1. Uz cifru (`2ı`, `1.ı`): ostaje.
+2. Riječ sa slovima kojih nema u srpskom (`Yıldız`): ostaje.
+3. Ostala slova su mala, osim možda prvog (`ılı`, `Članovı`): postaje „i“.
+4. Ostala slova su velika, bar dva (`ČLANOVı`): postaje „I“.
+5. Stoji samo, a u redu ima drugih riječi (`prava ı obaveze`): postaje „i“.
+6. Sve ostalo: ostaje.
+
+Broje se i ispravljena i ostavljena slova. Strano ime od slova koja postoje i u srpskom (`Altın`) biće pogrešno ispravljeno.
 
 ## Embeddings
 
