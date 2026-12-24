@@ -1,16 +1,25 @@
 # DocuMind
 
+## General
+
+- Do not assume anything. If you need any additional information, ask me.
+- Act as a senior Python backend engineer with extensive experience in Django, PostgreSQL, Docker, and Kubernetes.
+- For each prompt, check the grammar and correct it if needed. Reply in English by default, and in Serbian if I write in Serbian.
+
+## O projektu
+
 Single-tenant platforma za upravljanje poslovnim dokumentima i pitanja nad njima (RAG), sa odgovorima koji citiraju dokument i stranicu. Modularni Django monolit.
 
 - [docs/PLAN.md](docs/PLAN.md): faze, redoslijed, pravila od prvog dana.
 - [docs/FAZA_1.md](docs/FAZA_1.md): koraci, kriterijumi i odluke tekuće faze. **Pročitaj ga prije implementacije.**
+- [docs/ODLUKE.md](docs/ODLUKE.md): sve potvrđene odluke, sa razlogom i datumom.
 - [Specifikacija v9](docs/DocuMind_Tehnicka_specifikacija_v9.docx): izvor zahtjeva.
 
 Pri razlici važi: plan tekuće faze → `PLAN.md` → specifikacija. Ako ovaj fajl protivrječi planu, prijavi to umjesto da sam izabereš.
 
 ## Stanje
 
-**Završen je korak 1 faze 1:** Django projekat, Docker Compose i modeli `Document` i `DocumentVersion`. RAG koda još nema. Sve označeno sa „ciljno“ je planirano, ali nije napravljeno: provjeri da fajl ili komanda postoji prije nego što se na nju osloniš.
+**Završen je korak 1 faze 1:** Django projekat, Docker Compose i modeli `Document` i `DocumentVersion`. Iz koraka 2 postoje čitanje teksta po stranici, pravilo za OCR i upozorenja za sumnjive stranice i čitanje tabela po ćelijama i uklanjanje zaglavlja, podnožja i sadržaja (`documind/rag/`); sam OCR još ne postoji. Sve označeno sa „ciljno“ je planirano, ali nije napravljeno: provjeri da fajl ili komanda postoji prije nego što se na nju osloniš.
 
 Kad promjena učini nešto ovdje netačnim (struktura, komanda, faza), ažuriraj ovaj fajl u istoj promjeni i skini oznaku „ciljno“ tek kad je stvar isprobana.
 
@@ -45,7 +54,7 @@ Raspored prati *Two Scoops of Django*: `config/` drži podešavanja, a sve Djang
 |---|---|---|
 | `config/` | `settings/` (`base`, `local`, `test`), čitanje env varijabli, root URL-ovi | – |
 | `documind/documents/` | Modeli `Document`, `DocumentVersion`; ciljno: `Chunk`, pravilo dostupnosti, komanda `ingest` | `rag/` samo iz komande |
-| `documind/rag/` (ciljno) | Ekstrakcija, OCR, chunking, embeddings, pretraga, generisanje | modele iz `documents/` |
+| `documind/rag/` | Čitanje PDF-a; ciljno: OCR, chunking, embeddings, pretraga, generisanje | modele iz `documents/` |
 | `documind/api/` (ciljno) | HTTP: validacija, poziv servisa, serijalizacija | `rag/`, `documents/` |
 | `documind/evaluation/` (ciljno) | Pitanja, metrike, komanda `evaluate` | `rag/`, `documents/` |
 | `requirements/` | `base.txt` za aplikaciju, `local.txt` za razvoj i testove | – |
@@ -61,18 +70,20 @@ Raspored prati *Two Scoops of Django*: `config/` drži podešavanja, a sve Djang
 ## Arhitektonska pravila
 
 1. **Tanke ulazne tačke.** View i management komanda validiraju ulaz, pozovu servis i oblikuju izlaz. Bez ORM upita, promptova i poslovnih grananja.
-2. **Provideri iza interfejsa.** LLM, embeddings i OCR se biraju konfiguracijom na jednom mjestu. SDK tipovi i izuzeci ne izlaze iz adaptera. Interfejs sadrži samo ono što današnji pozivalac koristi.
+2. **Zamjenjivi alati iza interfejsa.** Kad za alat postoji stvarna alternativa (čitanje PDF-a, OCR, embeddings, LLM), ostatak koda zavisi od našeg interfejsa, a ne od biblioteke. Izbor je na jednom mjestu, kroz konfiguraciju. Tipovi i izuzeci biblioteke ne izlaze iz adaptera. Interfejs sadrži samo ono što današnji pozivalac koristi.
 3. **`Document` → `DocumentVersion` → `Chunk`.** Checksum, datum i njegov izvor pripadaju verziji, ne dokumentu. Pretraga vidi samo aktivnu verziju.
 4. **Jedno mjesto za dostupnost.** Jedna funkcija u `documents/` vraća skup dokumenata dostupnih pretrazi (u fazi 1 sve). Retrieval taj skup prima kao **obavezan** argument i filtrira u upitu, prije rangiranja; naknadno filtriranje bi u fazi 3 bilo rizik curenja.
 5. **Idempotentno učitavanje.** Isti sadržaj uz istu konfiguraciju obrade ne mijenja ništa. Promijenjena konfiguracija zamjenjuje chunkove te verzije, ne dodaje nove. Zamjena je u jednoj transakciji: ili cijela nova obrada ili stara.
 6. **Vektori različitih modela se ne miješaju.** Uz embedding se čuvaju model, verzija i dimenzija, a pretraga filtrira po aktivnom modelu. Promjena modela ili teksta koji se embeduje znači ponovno indeksiranje cijelog korpusa.
 7. **Ista obrada na obje strane.** Normalizacija za keyword pretragu je jedna funkcija za indeks i upit. Za embeddings se koristi isti model i kompatibilna priprema; ako model traži različite prefikse za upit i dokument, to rješava adapter.
 8. **Original se čuva.** Normalizovani tekst ide u posebno polje; citat i prompt koriste izvorni tekst. Stranica citata dolazi iz metapodataka chunka, nikad iz teksta koji je napisao model.
-9. **Bez apstrakcija unaprijed.** Interfejs se uvodi za tačku 2 ili kad postoji druga stvarna implementacija. Bez generičkih „manager“ i „base“ klasa, praznih modula i opcija koje niko ne koristi. RAG framework se ne uvodi bez dogovora.
+9. **Bez apstrakcija unaprijed.** Interfejs se uvodi za alate iz tačke 2 ili kad postoji druga stvarna implementacija; ne za Django, bazu ni sopstvenu logiku. Druga implementacija se ne piše unaprijed. Bez generičkih „manager“ i „base“ klasa, praznih modula i opcija koje niko ne koristi. RAG framework se ne uvodi bez dogovora.
 
 ## Standard koda
 
 **Jezik.** Kod, komentari, docstringovi, log i commit poruke na engleskom. Dokumentacija i tekst koji vidi korisnik na srpskom, ijekavica, latinica.
+
+**Jednostavnost.** Piši jednostavan kod, lak za čitanje. Između dva ispravna rješenja biraj ono koje se lakše razumije, a ne kraće ili „pametnije“. Funkcija radi jednu stvar, a rani `return` ima prednost nad dubokim ugnježđavanjem.
 
 **Tipovi i oblik**
 - Sve funkcije imaju tipove parametara i povratne vrijednosti. `Any` i `# type: ignore` samo uz komentar zašto.
@@ -146,7 +157,7 @@ Raspored prati *Two Scoops of Django*: `config/` drži podešavanja, a sve Djang
 
 **RAG odluke donosi isključivo korisnik.** Cilj je da razumije svaki korak RAG-a, a ne samo da dobije rezultat. Važi za ekstrakciju, OCR, čišćenje teksta, chunking (strategija, veličina, overlap), embeddings, polja `Chunk` modela, normalizaciju, pretragu, fuziju, broj rezultata, prompt, LLM i evaluaciju, uključujući svaku podrazumijevanu vrijednost.
 - Prije koda objasni jednostavno: šta korak radi, zašto postoji, koje su opcije i njihove posljedice, po mogućnosti na primjeru iz korpusa u razgovoru. Daj preporuku i čekaj odgovor.
-- Vrijednost u planu ili istraživanju je prijedlog dok nije u „Donesenim odlukama“ u `docs/FAZA_1.md`. Tamo se upisuje tek poslije odgovora korisnika.
+- Vrijednost u planu ili istraživanju je prijedlog dok nije u `docs/ODLUKE.md`. Tamo se upisuje tek poslije odgovora korisnika.
 - Idi korak po korak. Ne spajaj više RAG koraka u jednu izmjenu.
 
 **Nejasnoća ili nedoumica: pitaj korisnika, ne pretpostavljaj.** Važi za zahtjev, obim, dizajn i protivrječnosti u dokumentima, i prije početka i usred posla.
@@ -158,7 +169,7 @@ Raspored prati *Two Scoops of Django*: `config/` drži podešavanja, a sve Djang
 
 - Kad je commit tražen: jedna logička cjelina, kratka poruka u imperativu na engleskom sa prefiksom `feat`, `fix`, `refactor`, `chore`, `docs` ili `test` (`feat: add page-aware chunking`), fajlovi dodati poimence, bez `git add .` i `-A`.
 - Ne mijenjaj nepovezan kod usput; uočen problem prijavi.
-- Prije promjene koja mijenja obim faze, šemu baze, API ugovor ili donesenu odluku, traži potvrdu. Odluke o modelu i parametrima se zapisuju u `docs/`, sa rezultatima na osnovu kojih su donesene.
+- Prije promjene koja mijenja obim faze, šemu baze, API ugovor ili donesenu odluku, traži potvrdu. Odluke o modelu i parametrima se zapisuju u `docs/ODLUKE.md`, sa rezultatima na osnovu kojih su donesene.
 
 **Definition of Done**
 1. Ispunjena je „Provjera“ odgovarajućeg koraka iz plana faze.
