@@ -19,7 +19,7 @@ Order of precedence: current phase plan → `PLAN.md` → specification. If this
 
 ## Status
 
-**Step 1 of phase 1 is complete:** Django project, Docker Compose and the `Document` and `DocumentVersion` models. From step 2, reading a whole PDF exists (`build_document_reader()` in `documind/rag/configuration.py`): Docling reads digital text, tables and scans, Tesseract first finds which scanned pages are turned, and our code removes headers, footers and contents pages. Nothing is written to the database yet.
+**Steps 1 and 2 of phase 1 are complete.** Step 1: Django project, Docker Compose and the `Document` and `DocumentVersion` models. Step 2: reading a whole PDF (`build_document_reader()` in `documind/rag/configuration.py`): Docling reads digital text, tables and scans, Tesseract first finds which scanned pages are turned, and our code corrects the order of text and removes headers, footers and contents pages. Nothing is written to the database yet.
 
 Everything marked "planned" is not built yet: check that a file or command exists before relying on it.
 

@@ -21,7 +21,7 @@ As of 25 Dec 2026. The table is updated in the same change that completes a step
 | 2.4 The two remaining contents pages | complete |
 | 2.5 [Tables in scans](DECISIONS.md#ocr) | complete |
 | 2.6 [Move to Docling](DECISIONS.md#pdf-reading), which replaced the tools from 2.1–2.5 | complete |
-| 2.7 Joint review of 2 pages from each scan | pages prepared, waiting for the user's review |
+| 2.7 Joint review of 2 pages from each scan | complete; the [order of text](DECISIONS.md#pdf-reading) was corrected afterwards, and a [lost table column](DECISIONS.md#ocr) is accepted for now |
 | 3. Chunking and loading | not started |
 | 4. Evaluation set and first measurement | a draft of 35 questions exists, waiting for the user's review |
 | 5. Hybrid search | not started |
@@ -99,7 +99,7 @@ A vector index is not needed. For a corpus this small, exact search is enough an
 - `Document` and `DocumentVersion` models. `Chunk` is created in step 3, because its fields and vector dimension depend on RAG decisions.
 - **Check:** `docker compose up` starts all services, and the migrations pass.
 
-### 2. Extraction and OCR
+### 2. Extraction and OCR – completed 25 Dec 2026
 - Docling reads the text and tables, behind our interface, and decides what goes to OCR.
 - Tesseract finds the angle of scanned pages, and turned pages are marked as turned before Docling reads them.
 - No OCR cache for now.
@@ -183,7 +183,7 @@ The project structure is described in [CLAUDE.md](../CLAUDE.md#structure).
 
 1. **API key.** Needed from step 6. It is written only in `.env`.
 2. **RAG decisions, by step:**
-   - Step 3: how headings are recognised (the labels from Docling are not reliable, so the proposal is by text such as "Član N"), table format, chunking strategy and chunk size, overlap, added context, `Chunk` model fields
+   - Step 3: how headings are recognised (the labels from Docling are not reliable, so the proposal is by text such as "Član N"), table format, chunking strategy and chunk size, overlap, added context, `Chunk` model fields. [Research](RESEARCH_CHUNKING.md)
    - Step 4: confirmation of questions and answers, method of measurement
    - Step 5: normalization, stemming, identifiers, way of fusing results
    - Step 6: LLM, number of chunks in the context, prompt and citations

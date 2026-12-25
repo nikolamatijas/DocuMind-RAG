@@ -10,11 +10,13 @@ The answer lists texts and tables separately. "body" says in which order they ar
     }
 
 "prov" says where an item is. A paragraph that continues on the next page has two places.
+Its "bbox" has the edges of the item: {"l": 50, "r": 550, "t": 700, "b": 680}.
 """
 
 import logging
 from collections.abc import Iterator
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from itertools import combinations
 from typing import Any
 
 from documind.rag.reading.page import Page, Table, TextLine
@@ -28,15 +30,49 @@ type Json = dict[str, Any]
 _BROKEN_CHARACTER = "\ufffd"
 
 
+@dataclass(frozen=True)
+class _PlacedBlock:
+    """A block and its edges on the page, in points from the bottom left corner."""
+
+    block: TextLine | Table
+    left: float
+    right: float
+    top: float
+    bottom: float
+
+    def is_beside(self, other: _PlacedBlock) -> bool:
+        same_height = self.bottom < other.top and other.bottom < self.top
+        apart = self.right <= other.left or other.right <= self.left
+        return same_height and apart
+
+
 def read_pages(document: Json) -> list[Page]:
     """Return every page in order, also the empty ones."""
-    blocks_by_page: dict[int, list[TextLine | Table]] = {
+    blocks_by_page: dict[int, list[_PlacedBlock]] = {
         int(number): [] for number in document["pages"]
     }
     for item in _items_in_reading_order(document, document["body"]):
         for page_number, block in _read_item(document, item):
             blocks_by_page[page_number].append(block)
-    return [_make_page(number, blocks) for number, blocks in sorted(blocks_by_page.items())]
+    return [
+        _make_page(number, _from_top_to_bottom(blocks))
+        for number, blocks in sorted(blocks_by_page.items())
+    ]
+
+
+def _from_top_to_bottom(blocks: list[_PlacedBlock]) -> list[TextLine | Table]:
+    """Correct the order, because Docling sometimes reads a heading after its text.
+
+    With blocks side by side the order of Docling stays: sorting would mix the columns.
+    """
+    has_columns = any(first.is_beside(second) for first, second in combinations(blocks, 2))
+    if not has_columns:
+        blocks = sorted(blocks, key=lambda placed: placed.top, reverse=True)
+    return [placed.block for placed in blocks]
+
+
+def _place(block: TextLine | Table, box: Json) -> _PlacedBlock:
+    return _PlacedBlock(block, left=box["l"], right=box["r"], top=box["t"], bottom=box["b"])
 
 
 def _items_in_reading_order(document: Json, parent: Json) -> Iterator[Json]:
@@ -49,7 +85,7 @@ def _items_in_reading_order(document: Json, parent: Json) -> Iterator[Json]:
         yield from _items_in_reading_order(document, item)
 
 
-def _read_item(document: Json, item: Json) -> Iterator[tuple[int, TextLine | Table]]:
+def _read_item(document: Json, item: Json) -> Iterator[tuple[int, _PlacedBlock]]:
     """Yield what the item has on each page. Lists and pictures have nothing of their own.
 
     What Docling takes for a header or footer is kept too, because it can be a heading at
@@ -67,7 +103,7 @@ def _read_item(document: Json, item: Json) -> Iterator[tuple[int, TextLine | Tab
         yield from _read_table(item)
 
 
-def _read_text(document: Json, item: Json) -> Iterator[tuple[int, TextLine]]:
+def _read_text(document: Json, item: Json) -> Iterator[tuple[int, _PlacedBlock]]:
     """Yield one part for each page, because a citation needs the page of each part."""
     for place in item["prov"]:
         page_number = place["page_no"]
@@ -78,15 +114,15 @@ def _read_text(document: Json, item: Json) -> Iterator[tuple[int, TextLine]]:
         page_height = document["pages"][str(page_number)]["size"]["height"]
         top = page_height - place["bbox"]["t"]
         if text:
-            yield page_number, TextLine(text, top)
+            yield page_number, _place(TextLine(text, top), place["bbox"])
 
 
-def _read_table(item: Json) -> Iterator[tuple[int, Table]]:
+def _read_table(item: Json) -> Iterator[tuple[int, _PlacedBlock]]:
     """Yield the table with its page. A merged cell is repeated in every place that it covers."""
     page_number = item["prov"][0]["page_no"]
     rows = tuple(tuple(cell["text"] for cell in row) for row in item["data"]["grid"])
     if rows:
-        yield page_number, Table(rows)
+        yield page_number, _place(Table(rows), item["prov"][0]["bbox"])
     else:
         logger.warning("Docling found a table without cells page=%d", page_number)
 
