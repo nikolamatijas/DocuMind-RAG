@@ -2,6 +2,8 @@
 
 Main test: 23 Dec 2026. Tesseract model comparison: 24 Dec 2026. Trial of table cells: 25 Dec 2026. The confirmed choices are in the [decisions](DECISIONS.md#ocr). PDFs that already have text are covered in [RESEARCH_PDF.md](RESEARCH_PDF.md).
 
+> **The choice has changed.** Since 25 Dec 2026 Docling reads the documents, and Tesseract only finds the angle of scanned pages. The conclusion below applied before that; the reason is in the [decisions](DECISIONS.md#pdf-reading) and the measurement is [here](#docling-on-the-whole-corpus).
+
 ## Conclusion
 
 **Tesseract, with two additions:** correcting the page rotation and reading tables **cell by cell**.
@@ -129,6 +131,27 @@ Surya works without a GPU, but needs about 55 s per page.
 - Time per page is about the same as for reading the whole page. OpenCV and NumPy take about 240 MB.
 - **Weaknesses on invented tables:** with 8-pixel breaks in the lines the table is not found; with 4-pixel breaks, lines of 6 pixels and thicker, and a skew of 0.7° or more, some of the cells are wrong. Additional tuning made the result worse and gave two false tables on real pages, so it was dropped.
 - All tables are from one document. The text in the cells was compared only with the reading of the whole page, not with a manual transcription.
+
+## Docling on the whole corpus
+
+25 Dec 2026. `docling-serve` 1.43.0 on the CPU, RapidOCR, all 11 documents (225 pages). Compared with the code that was in use until then: `pdfplumber` for digital text, OpenCV and Tesseract for scans. That code is the reference for the tables, because it had 32 of 32 numbers right.
+
+| | Docling | Code before |
+|---|---|---|
+| Digital tables with the same cells | 86 of 86 | reference |
+| Number next to the right row, 18 scanned pages | **28 of 32** | 32 of 32 |
+| Same, with `table_cell_matching` off | 26 of 32 | – |
+| Word "o" read as zero on 5 scans (of about 200) | about 12–14 | 1–2 |
+| Lost headings of articles | 1 | 0 found |
+| Time for all documents | about 17.5 min | about 3 min |
+
+- **In the 4 wrong rows the last column was not found**, and the number ended up in the text of another cell.
+- **Rows that continue on the next page mostly lose their name.** Docling gives the parts of one table a different number of columns on different pages (from 2 to 5), and our rule compares the columns. Only 3 of 13 continuations got the name, and in those 3 a part of the text from the previous page was copied with it. The rule was then removed.
+- **The lost heading** was at the top of a page, and Docling took it for a page header. Headers are now removed only when they repeat, which brought it back.
+- **Turned pages:** on 8 invented scans the order of text and the tables were wrong at 90°, 180° and 270°. With the angle corrected first, all were the same as the upright page.
+- **Heading labels are not reliable:** in one document nearly all headings of articles had the label, in another about a fifth. Sometimes a heading and the number of the article below it are joined into one line.
+- **A few page numbers stay in the text of scans** (8 on 5 scans), because their height differs too much from page to page.
+- The times are approximate: Docling ran in three containers at once. The better result expected on other kinds of documents was seen only on invented pages: a table without lines and text in two columns.
 
 ## Licences
 

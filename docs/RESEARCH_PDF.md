@@ -2,6 +2,8 @@
 
 Date: 23 Dec 2026, with Unstructured added on 24 Dec 2026. The confirmed choices are in the [decisions](DECISIONS.md#pdf-reading). Scans are covered in [RESEARCH_OCR.md](RESEARCH_OCR.md).
 
+> **The choice has changed.** Since 25 Dec 2026 [Docling](DECISIONS.md#pdf-reading) reads the documents instead of `pdfplumber`. This document stays as a record of the earlier choice.
+
 ## Conclusion
 
 **`pdfplumber` 0.11.11 for both text and tables** (MIT licence).

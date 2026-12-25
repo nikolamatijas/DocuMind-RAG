@@ -2,6 +2,8 @@
 
 Date: 24 Dec 2026. The confirmed rules are in the [decisions](DECISIONS.md#pdf-reading). The choice of OCR tool is in [RESEARCH_OCR.md](RESEARCH_OCR.md), and reading text in [RESEARCH_PDF.md](RESEARCH_PDF.md).
 
+> **The choice has changed.** Since 25 Dec 2026 [Docling](DECISIONS.md#pdf-reading) reads the documents instead of our own rule deciding what goes to OCR. This document stays as a record of the earlier choice.
+
 ## Conclusion
 
 ```text

@@ -19,8 +19,9 @@ As of 25 Dec 2026. The table is updated in the same change that completes a step
 | 2.2 Digital tables, headers and footers, contents pages | complete |
 | 2.3 OCR, rotation, the letter "ı", joining with digital text | complete |
 | 2.4 The two remaining contents pages | complete |
-| 2.5 [Tables in scans](DECISIONS.md#ocr) | in progress |
-| 2.6 Joint review of 2 pages from each scan | not started |
+| 2.5 [Tables in scans](DECISIONS.md#ocr) | complete |
+| 2.6 [Move to Docling](DECISIONS.md#pdf-reading), which replaced the tools from 2.1–2.5 | complete |
+| 2.7 Joint review of 2 pages from each scan | pages prepared, waiting for the user's review |
 | 3. Chunking and loading | not started |
 | 4. Evaluation set and first measurement | a draft of 35 questions exists, waiting for the user's review |
 | 5. Hybrid search | not started |
@@ -67,7 +68,7 @@ Consequences for the plan:
 
 ```text
 source/*.pdf
-  → text per page (pdfplumber; if the page needs OCR → OCR)
+  → turned scans marked as turned (Tesseract) → text and tables per page (Docling)
   → cleaning → chunking → embeddings → PostgreSQL
 
 question
@@ -82,8 +83,8 @@ question
 | Backend | Django + DRF, Python 3.14 in the container | Latest stable library versions, pinned exactly. The local Python version does not matter |
 | Database | PostgreSQL + pgvector, port **5433** | Something already listens on 5432 on the machine |
 | Embeddings | BGE-M3 through Ollama in Docker | An RTX 4060 with 8 GB VRAM should be enough |
-| PDF reading | `pdfplumber`, behind an interface | [Research](RESEARCH_PDF.md) |
-| OCR | Tesseract, `srp_latn` | Runs locally; quality is checked in step 2 |
+| Document reading | Docling in its own container, behind an interface | Digital text, tables and OCR (RapidOCR). [Measurement](RESEARCH_OCR.md#docling-on-the-whole-corpus) |
+| Rotation of scans | Tesseract | Only finds the angle, does not read text |
 | LLM | Anthropic API, initially `claude-opus-5-6` | Changed through configuration; compared with `claude-sonnet-5-6` in step 6 |
 
 A vector index is not needed. For a corpus this small, exact search is enough and does not distort the measurement.
@@ -99,12 +100,12 @@ A vector index is not needed. For a corpus this small, exact search is enough an
 - **Check:** `docker compose up` starts all services, and the migrations pass.
 
 ### 2. Extraction and OCR
-- `pdfplumber` for text, behind our interface. OCR is decided for each page: fewer than 50 characters, not counting spaces, goes to OCR.
-- Rotated pages are corrected before OCR.
-- The letter "ı" from OCR is corrected according to the [rules](DECISIONS.md#ocr). No OCR cache for now.
-- Digital tables are read by cells and stored as rows and cells; the format for search is chosen in step 3. Scanned tables are read the same way: OpenCV finds the cells, and Tesseract reads each one separately.
+- Docling reads the text and tables, behind our interface, and decides what goes to OCR.
+- Tesseract finds the angle of scanned pages, and turned pages are marked as turned before Docling reads them.
+- No OCR cache for now.
+- Tables, digital and scanned, are stored as rows and cells; the format for search is chosen in step 3.
 - Headers, footers and contents pages are removed.
-- **Check:** manual review of 2 pages from each scan. If Tesseract is not good enough, we look for an alternative before continuing.
+- **Check:** manual review of 2 pages from each scan. If the result is not good enough, we look for an alternative before continuing.
 
 ### 3. Chunking and loading
 - Split by structure: "Član N" (Article N) or a numbered heading. Units that are too long are split by paragraphs.
@@ -175,14 +176,14 @@ The project structure is described in [CLAUDE.md](../CLAUDE.md#structure).
 
 | Risk | Response |
 |---|---|
-| OCR makes mistakes on tables and diacritics | Tables are read cell by cell; normalization reduces the effect of errors in diacritics |
+| Docling loses a column in some scanned tables (4 of 32 numbers), and OCR reads some "o" as zero | Evaluation shows how much this affects the answers; checked again in phase 2 on users' documents |
 | Endless polishing | When the criteria are met, the phase is closed, and ideas go to phase 6 |
 
 ## Decisions awaiting confirmation
 
 1. **API key.** Needed from step 6. It is written only in `.env`.
 2. **RAG decisions, by step:**
-   - Step 3: table format, chunking strategy and chunk size, overlap, added context, `Chunk` model fields
+   - Step 3: how headings are recognised (the labels from Docling are not reliable, so the proposal is by text such as "Član N"), table format, chunking strategy and chunk size, overlap, added context, `Chunk` model fields
    - Step 4: confirmation of questions and answers, method of measurement
    - Step 5: normalization, stemming, identifiers, way of fusing results
    - Step 6: LLM, number of chunks in the context, prompt and citations
