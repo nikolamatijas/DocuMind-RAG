@@ -1,5 +1,9 @@
 """Builds small PDFs with invented text, so tests need no files."""
 
+from io import BytesIO
+
+import pypdfium2
+
 # Letters outside ASCII get their own codes, named the way PDF fonts name them.
 _GLYPHS = {
     "Č": "Ccaron",
@@ -10,20 +14,11 @@ _GLYPHS = {
     "ž": "zcaron",
     "đ": "dcroat",
 }
-# A glyph name that says nothing about the letter, as in PDFs with a broken font.
-UNMAPPED = "\ue000"
-_GLYPHS[UNMAPPED] = "g1"
 _CODES = {letter: 128 + index for index, letter in enumerate(_GLYPHS)}
 
 
-def build_pdf(
-    pages: list[list[str]],
-    drawings: dict[int, bytes] | None = None,
-) -> bytes:
-    """Return a PDF with one page per item; each item lists the lines of that page.
-
-    Drawings are given by page number, counted from 1.
-    """
+def build_pdf(pages: list[list[str]]) -> bytes:
+    """Return a PDF with one page per item; each item lists the lines of that page."""
     names = " ".join(f"/{name}" for name in _GLYPHS.values())
     kids = " ".join(f"{4 + 2 * index} 0 R" for index in range(len(pages)))
     objects = [
@@ -37,7 +32,6 @@ def build_pdf(
     for index, lines in enumerate(pages):
         shown = b" ".join(b"<" + _encode(line).hex().encode() + b"> Tj T*" for line in lines)
         stream = b"BT /F1 12 Tf 14 TL 72 770 Td " + shown + b" ET"
-        stream += b" " + (drawings or {}).get(index + 1, b"")
         objects.append(
             (
                 "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
@@ -62,24 +56,13 @@ def build_pdf(
     )
 
 
-def draw_table(rows: list[list[str]], top: int, shaded: bool = False) -> bytes:
-    """Return a table with ruled lines, for the drawings of build_pdf.
-
-    Shading puts a grey band behind the text, from one side of the cell to the other.
-    """
-    width, height = 150, 40
-    shapes, texts = b"", b""
-    for row_index, row in enumerate(rows):
-        for column_index, cell in enumerate(row):
-            x, y = 72 + column_index * width, top - (row_index + 1) * height
-            if shaded:
-                shapes += f"0.9 g {x} {y + 8} {width} 28 re f 0 g ".encode()
-            shapes += f"{x} {y} {width} {height} re S ".encode()
-            texts += f"BT /F1 12 Tf 14 TL {x + 5} {y + 25} Td ".encode()
-            for line in cell.split("\n"):
-                texts += b"<" + _encode(line).hex().encode() + b"> Tj T* "
-            texts += b"ET "
-    return shapes + texts
+def make_scan(lines: list[str], turned_by: int = 0) -> bytes:
+    """Return a PDF with one page that is only an image, turned counterclockwise."""
+    page = pypdfium2.PdfDocument(build_pdf([lines]))[0]
+    image = page.render(scale=300 / 72, grayscale=True).to_pil().rotate(turned_by, expand=True)
+    output = BytesIO()
+    image.save(output, format="PDF", resolution=300)
+    return output.getvalue()
 
 
 def _encode(line: str) -> bytes:

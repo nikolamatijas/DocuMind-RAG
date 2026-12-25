@@ -1,67 +1,17 @@
 import pytest
 
-from documind.rag.reading.cleaning import remove_contents_pages, remove_repeated_lines
-from documind.rag.reading.page import PdfPage, Table, TextLine
-
-
-def make_page(number: int, *blocks: TextLine | Table) -> PdfPage:
-    return PdfPage(number=number, blocks=blocks, broken_character_share=0)
-
-
-def test_footer_with_page_number_is_removed_and_the_rest_stays() -> None:
-    table = Table((("Vrsta", "Rok"),))
-    pages = [make_page(1, TextLine("Pravila biblioteke", 300))] + [
-        make_page(n, TextLine(f"Tekst {'abc'[n - 2]}", 60), table, TextLine(f"Strana {n}", 800.4))
-        for n in (2, 3, 4)
-    ]
-
-    cleaned = remove_repeated_lines(pages)
-
-    assert [page.blocks for page in cleaned] == [
-        (TextLine("Pravila biblioteke", 300),),
-        (TextLine("Tekst a", 60), table),
-        (TextLine("Tekst b", 60), table),
-        (TextLine("Tekst c", 60), table),
-    ]
-
-
-def test_small_difference_in_height_is_still_the_same_footer() -> None:
-    pages = [make_page(n, TextLine("Biblioteka", top)) for n, top in enumerate((800, 801, 800.6))]
-
-    assert all(page.blocks == () for page in remove_repeated_lines(pages))
-
-
-@pytest.mark.parametrize(
-    "tops",
-    [(60, 60, 60, None, None, None, None), (60, 200, 340, 480), (60, 60)],
-    ids=["on fewer than half of the pages", "at different heights", "too few pages to tell"],
-)
-def test_heading_that_recurs_is_kept(tops: tuple[float | None, ...]) -> None:
-    pages = [
-        make_page(
-            number, TextLine(f"Član {number}", top) if top else TextLine("abcdefg"[number], 9)
-        )
-        for number, top in enumerate(tops)
-    ]
-
-    assert remove_repeated_lines(pages) == pages
-
-
-def test_scanned_pages_do_not_hide_a_repeated_footer() -> None:
-    digital = [make_page(n, TextLine("Biblioteka", 800)) for n in (1, 2, 3)]
-    scanned = [make_page(n) for n in range(4, 20)]
-
-    assert all(page.blocks == () for page in remove_repeated_lines(digital + scanned))
-
+from documind.rag.reading.page import Page, TextLine
+from documind.rag.reading.postprocessing.contents_pages import remove_contents_pages
 
 HEADINGS = ["Uvod", "Članarina", "Rok za vraćanje", "Zakasnina", "Čitaonica"]
 
 
-def make_text_page(number: int, lines: list[str]) -> PdfPage:
-    return make_page(number, *(TextLine(line, top=60 + 14 * n) for n, line in enumerate(lines)))
+def make_text_page(number: int, lines: list[str]) -> Page:
+    blocks = tuple(TextLine(line, top=60 + 14 * n) for n, line in enumerate(lines))
+    return Page(number=number, blocks=blocks, broken_character_share=0)
 
 
-def make_chapters(first_page: int) -> list[PdfPage]:
+def make_chapters(first_page: int) -> list[Page]:
     return [
         make_text_page(first_page + n, [f"{n + 1}. {heading}", f"Tekst poglavlja {'abcde'[n]}"])
         for n, heading in enumerate(HEADINGS)

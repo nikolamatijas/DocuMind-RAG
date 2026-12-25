@@ -19,7 +19,7 @@ Order of precedence: current phase plan → `PLAN.md` → specification. If this
 
 ## Status
 
-**Step 1 of phase 1 is complete:** Django project, Docker Compose and the `Document` and `DocumentVersion` models. From step 2, reading a whole PDF exists (`build_document_reader()` in `documind/rag/configuration.py`): digital text and tables, OCR for scanned pages and for tables with ruled lines (OpenCV finds the cells, Tesseract reads them), and removal of headers, footers and contents pages. A table row that continues on the next page gets its name there. Nothing is written to the database yet.
+**Step 1 of phase 1 is complete:** Django project, Docker Compose and the `Document` and `DocumentVersion` models. From step 2, reading a whole PDF exists (`build_document_reader()` in `documind/rag/configuration.py`): Docling reads digital text, tables and scans, Tesseract first finds which scanned pages are turned, and our code removes headers, footers and contents pages. Nothing is written to the database yet.
 
 Everything marked "planned" is not built yet: check that a file or command exists before relying on it.
 
@@ -37,7 +37,7 @@ If a task asks for something outside the phase, say so before writing code.
 
 ## Stack
 
-Python 3.14 in the container, Django + DRF, PostgreSQL + pgvector (host port **5433**), Docker Compose, pytest, ruff. The Anthropic API generates the answers. The embedding provider is behind an interface and is chosen through configuration; the model is not locked in, so do not assume its name or dimension in the logic.
+Python 3.14 in the container, Django + DRF, PostgreSQL + pgvector (host port **5433**), Docker Compose, pytest, ruff. Docling reads the documents in its own container (host port **5001**). The Anthropic API generates the answers. The embedding provider is behind an interface and is chosen through configuration; the model is not locked in, so do not assume its name or dimension in the logic.
 
 Commands (prefix `python`, `pytest` and `ruff` with `docker compose exec api`):
 
@@ -58,7 +58,7 @@ The layout follows *Two Scoops of Django*: `config/` holds the settings, and all
 |---|---|---|
 | `config/` | `settings/` (`base`, `local`, `test`), reading env variables, root URLs | – |
 | `documind/documents/` | `Document` and `DocumentVersion` models; planned: `Chunk`, the availability rule, the `ingest` command | `rag/` only from the command |
-| `documind/rag/` | PDF reading, OCR; planned: chunking, embeddings, search, generation | models from `documents/` |
+| `documind/rag/` | Document reading through Docling; planned: chunking, embeddings, search, generation | models from `documents/` |
 | `documind/api/` (planned) | HTTP: validation, service call, serialization | `rag/`, `documents/` |
 | `documind/evaluation/` (planned) | Questions, metrics, the `evaluate` command | `rag/`, `documents/` |
 | `requirements/` | `base.txt` for the application, `local.txt` for development and tests | – |
@@ -66,7 +66,7 @@ The layout follows *Two Scoops of Django*: `config/` holds the settings, and all
 
 - An app is created only when it gets its first real code. Tests are in `tests/` inside their app.
 - `DJANGO_SETTINGS_MODULE` comes from the environment, with no default value. `production` settings are added in phase 5.
-- `rag/` is divided by processing step: `reading/` (PDF → pages), and planned `chunking/`, `embeddings/`, `retrieval/`, `generation/`. Within a step, `service.py` is the entry point, `interfaces.py` describes the replaceable tools, and `adapters/` implements them. Only `rag/configuration.py` chooses the tools. Tests follow the same division in `rag/tests/`.
+- `rag/` is divided by processing step: `reading/` (document → pages), and planned `chunking/`, `embeddings/`, `retrieval/`, `generation/`. Within a step, `service.py` is the entry point, `interfaces.py` describes the replaceable tools, and `adapters/` implements them, with one directory for each tool. Everything that exists only because of a tool is in its directory, such as `reading/adapters/docling/`, and nothing else is. The rest of the step is common to all tools and does not import from `adapters/` or know which tool is used; in `reading/` that includes `postprocessing/`, our own rules over the pages. Another tool means a new directory in `adapters/` and a change in `rag/configuration.py`, the only place that chooses the tools. Tests follow the same division in `rag/tests/`.
 - `rag/` does not import `api/` or `evaluation/` and knows nothing about HTTP, the command line or `source/`. It receives content and metadata, because the upload in phase 2 will call it with the same code as `ingest`.
 - Models in `documents/` do not import `rag/`; only the command calls it. This avoids a circular dependency.
 - Nobody imports from `api/`. If logic from a view is needed elsewhere, it belongs in a service.

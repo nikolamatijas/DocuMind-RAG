@@ -1,113 +1,72 @@
-import threading
-from collections.abc import Iterator
-from dataclasses import replace
-
 import pytest
 
 from documind.rag.configuration import build_document_reader
-from documind.rag.reading.adapters.pdfium_renderer import PdfiumRenderer
-from documind.rag.reading.interfaces import DocumentReadError, OcrError, PdfReadError
-from documind.rag.reading.page import PdfPage, TextLine
-from documind.rag.reading.page_checks import PageWarning
+from documind.rag.reading.adapters.docling.parser import DoclingParser
+from documind.rag.reading.errors import DocumentReadError
+from documind.rag.reading.page import Page, Table, TextLine
+from documind.rag.reading.postprocessing.page_warnings import PageWarning
 from documind.rag.reading.service import DocumentReader, SuspiciousPage
-from documind.rag.tests.reading.pdf_factory import UNMAPPED, build_pdf
-
-LONG_LINE = "Knjiga se vraća u roku od 21 dan, a članarina se plaća jednom godišnje."
 
 
-class FakeRenderer:
-    """The image of a page is just its number."""
+class FakeParser:
+    """Returns prepared pages, or fails with a prepared error."""
 
-    def render_pages(self, content: bytes, page_numbers: list[int], dpi: int) -> Iterator[bytes]:
-        yield from (str(number).encode() for number in page_numbers)
+    def __init__(self, result: list[Page] | DocumentReadError) -> None:
+        self.result = result
 
-
-class FakeOcr:
-    """Reads what was prepared for a page, and fails on pages that were not prepared."""
-
-    def __init__(self, texts: dict[int, str]) -> None:
-        self.texts = texts
-
-    def read_lines(self, image: bytes, dpi: int) -> list[TextLine]:
-        number = int(image)
-        if number not in self.texts:
-            raise OcrError("Tesseract failed with exit code 1.")
-        return [TextLine(self.texts[number], top=60)] if self.texts[number] else []
+    def parse(self, content: bytes) -> list[Page]:
+        if isinstance(self.result, DocumentReadError):
+            raise self.result
+        return self.result
 
 
-def make_reader(texts: dict[int, str], parallel_pages: int = 1) -> DocumentReader:
-    return replace(
-        build_document_reader(),
-        page_renderer=FakeRenderer(),
-        ocr_engine=FakeOcr(texts),
-        ocr_parallel_pages=parallel_pages,
-    )
+def make_page(number: int, *blocks: TextLine | Table, broken: float = 0) -> Page:
+    return Page(number=number, blocks=blocks, broken_character_share=broken)
 
 
-def texts_of(pages: list[PdfPage]) -> list[tuple[int, str]]:
-    return [(page.number, page.text) for page in pages]
+def read(*pages: Page) -> list[tuple[int, tuple[TextLine | Table, ...]]]:
+    result = DocumentReader(FakeParser(list(pages))).read(b"%PDF")
+    return [(page.number, page.blocks) for page in result.pages]
 
 
-@pytest.mark.parametrize("parallel_pages", [1, 2, 8])
-def test_only_pages_without_text_are_read_with_ocr_and_order_is_kept(parallel_pages: int) -> None:
-    content = build_pdf([[LONG_LINE], [], ["3"], [LONG_LINE + " Kraj."], []])
-    reader = make_reader({2: "Prvi sken", 3: "Drugi sken", 5: "Treći sken"}, parallel_pages)
+def test_headers_are_removed_but_a_heading_at_the_page_top_stays() -> None:
+    header, heading = TextLine("Pravilnik o biblioteci", top=30), TextLine("Član 10.", top=60)
+    rule = TextLine("Rok za povrat je 21 dan.", top=90)
 
-    result = reader.read(content)
+    pages = read(make_page(1, header, rule), make_page(2, header, heading), make_page(3, header))
 
-    assert texts_of(result.pages) == [
-        (1, LONG_LINE),
-        (2, "Prvi sken"),
-        (3, "Drugi sken"),
-        (4, LONG_LINE + " Kraj."),
-        (5, "Treći sken"),
-    ]
-    assert result.suspicious_pages == []
+    assert pages == [(1, (rule,)), (2, (heading,)), (3, ())]
 
 
-def test_failed_page_fails_the_document_and_is_named() -> None:
-    reader = make_reader({1: "Prvi sken", 3: "Treći sken"}, parallel_pages=3)
+def test_contents_page_is_left_out_and_the_others_keep_their_numbers() -> None:
+    headings = [f"Poglavlje {name}" for name in ("prvo", "drugo", "treće", "četvrto", "peto")]
+    contents = [TextLine(f"{text} ..... 2", top=60) for text in headings]
+    chapters = [TextLine(text, top=60) for text in headings]
 
-    with pytest.raises(DocumentReadError, match=r"^Page 2: ") as caught:
-        reader.read(build_pdf([[], [], []]))
-
-    assert caught.value.page_number == 2
+    assert read(make_page(1, *contents), make_page(2, *chapters)) == [(2, tuple(chapters))]
 
 
 def test_suspicious_pages_are_loaded_and_reported() -> None:
-    content = build_pdf([[], ["7"], [LONG_LINE + UNMAPPED * 5]])
+    line = TextLine("Rok za povrat je 21 dan.", top=60)
+    parser = FakeParser([make_page(1, line), make_page(2), make_page(3, line, broken=0.5)])
 
-    result = make_reader({1: "", 2: ""}).read(content)
+    result = DocumentReader(parser).read(b"%PDF")
 
     assert [page.number for page in result.pages] == [1, 2, 3]
-    assert result.pages[1].text == "7"
     assert result.suspicious_pages == [
-        SuspiciousPage(1, PageWarning.OCR_FOUND_NOTHING),
-        SuspiciousPage(2, PageWarning.OCR_FOUND_NOTHING),
+        SuspiciousPage(2, PageWarning.NOTHING_FOUND),
         SuspiciousPage(3, PageWarning.BROKEN_CHARACTERS),
     ]
 
 
-def test_configured_number_of_pages_is_read_at_once() -> None:
-    meeting = threading.Barrier(3, timeout=10)
+def test_document_that_cannot_be_read_is_an_error() -> None:
+    reader = DocumentReader(FakeParser(DocumentReadError("Docling failed.", page_number=2)))
 
-    class WaitingOcr:
-        def read_lines(self, image: bytes, dpi: int) -> list[TextLine]:
-            # Passes only when three pages are here at the same time.
-            meeting.wait()
-            return [TextLine(f"Sken {int(image)}", top=60 + int(image) * 20)]
+    with pytest.raises(DocumentReadError) as caught:
+        reader.read(b"%PDF")
 
-    reader = replace(make_reader({}, parallel_pages=3), ocr_engine=WaitingOcr())
-
-    assert len(reader.read(build_pdf([[]] * 6)).pages) == 6
+    assert caught.value.page_number == 2
 
 
-def test_real_tools_read_a_page_with_little_text() -> None:
-    result = build_document_reader().read(build_pdf([[LONG_LINE], ["Rok je 21 dan."]]))
-
-    assert result.pages[1].text == "Rok je 21 dan."
-
-
-def test_unreadable_page_image_is_named() -> None:
-    with pytest.raises(PdfReadError):
-        list(PdfiumRenderer().render_pages(b"not a pdf", [1], dpi=300))
+def test_documents_are_read_with_docling() -> None:
+    assert isinstance(build_document_reader().parser, DoclingParser)

@@ -5,7 +5,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class TextLine:
-    """One line of running text. The top is its distance from the page top, in points."""
+    """One line or paragraph. The top is its distance from the page top, in points."""
 
     text: str
     top: float
@@ -13,16 +13,16 @@ class TextLine:
 
 @dataclass(frozen=True)
 class Table:
-    """Cells by row, header included. Line breaks inside a cell are kept."""
+    """Cells by row, header included. Text of a merged cell is in every place that it covers."""
 
     rows: tuple[tuple[str, ...], ...]
 
 
 @dataclass(frozen=True)
-class PdfPage:
-    """Content embedded in one page, with a signal that tells how far to trust it.
+class Page:
+    """Content of one page, with a signal that tells how far to trust it.
 
-    Blocks go from top to bottom.
+    Blocks are in reading order.
 
     The number is the physical page, counted from 1. The share goes from 0 to 1.
     """

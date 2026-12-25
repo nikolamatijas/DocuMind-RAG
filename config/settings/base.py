@@ -71,8 +71,4 @@ LOGGING = {
 }
 
 OLLAMA_BASE_URL = env("OLLAMA_BASE_URL")
-
-# How sharp the image of a scanned page is. All OCR measurements were made at 300.
-OCR_DPI = env.int("OCR_DPI", default=300)
-# How many scanned pages of a document are read at once. Each one takes a processor core.
-OCR_PARALLEL_PAGES = env.int("OCR_PARALLEL_PAGES", default=1)
+DOCLING_BASE_URL = env("DOCLING_BASE_URL")

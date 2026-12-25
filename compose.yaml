@@ -15,6 +15,8 @@ services:
         condition: service_healthy
       ollama:
         condition: service_healthy
+      docling:
+        condition: service_healthy
 
   db:
     image: pgvector/pgvector:1.0.0-pg18-trixie
@@ -46,6 +48,24 @@ services:
       interval: 3s
       timeout: 5s
       retries: 20
+
+  docling:
+    # Reads documents. Runs on CPU, because the GPU memory is left to Ollama.
+    image: quay.io/docling-project/docling-serve-cpu:v1.43.0
+    environment:
+      # In seconds. The default of 2 minutes is too short for a long scanned document.
+      DOCLING_SERVE_MAX_SYNC_WAIT: 1800
+      # Each worker loads its own copy of the models.
+      DOCLING_SERVE_ENG_LOC_NUM_WORKERS: 1
+    ports:
+      - "127.0.0.1:5001:5001"
+    healthcheck:
+      # Answers only after the models are loaded.
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:5001/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 120s
 
 volumes:
   postgres_data:
