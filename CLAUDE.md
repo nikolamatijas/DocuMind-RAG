@@ -173,6 +173,7 @@ The layout follows *Two Scoops of Django*: `config/` holds the settings, and all
 **Git: nothing without an explicit request.** Commit, push, new branch and PR only when the user asks for it for that change. "Save" ("sačuvaj") means save the file to disk. One approval does not apply to the next change.
 
 - When a commit is requested: one logical unit, a short imperative message in English with the prefix `feat`, `fix`, `refactor`, `chore`, `docs` or `test` (`feat: add page-aware chunking`), files added by name, without `git add .` and `-A`.
+- Commit messages and PR descriptions do not name Claude: no `Co-Authored-By` line and no "Generated with Claude Code".
 - Do not change unrelated code along the way; report a problem you notice.
 - Ask for confirmation before a change that alters the phase scope, the database schema, the API contract or a decision already made. Decisions about the model and parameters are recorded in `docs/DECISIONS.md`, with the results they were based on.
 
