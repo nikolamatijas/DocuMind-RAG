@@ -86,7 +86,7 @@ The layout follows *Two Scoops of Django*: `config/` holds the settings, and all
 
 ## Code standard
 
-**Language.** Documentation, code, comments, docstrings, logs and commit messages are in English. Text shown to the application's users is in Serbian, ijekavica, Latin script.
+**Language.** Documentation, code, comments, docstrings, logs and commit messages are in English. So is the example text in tests; Serbian is used there only when the test is about Serbian letters or words, such as `đ` = `dj`. Text shown to the application's users is in Serbian, ijekavica, Latin script.
 
 **Simplicity.** Write simple code that is easy to read. Between two correct solutions, choose the one that is easier to understand, not the shorter or "smarter" one. A function does one thing, and an early `return` is preferred over deep nesting.
 

@@ -74,27 +74,27 @@ def lines_of(page: Page) -> list[str]:
 
 def test_every_page_is_returned_in_order_even_without_text() -> None:
     # Eleven pages, because sorted as text "10" would come before "2".
-    texts = [text("Deseta strana.", page=10), text("Druga strana.", page=2)]
+    texts = [text("Tenth page.", page=10), text("Second page.", page=2)]
 
     pages = read_pages(make_document(["texts/0", "texts/1"], page_count=11, texts=texts))
 
     assert [page.number for page in pages] == list(range(1, 12))
     assert pages[0].blocks == ()
-    assert lines_of(pages[1]) == ["Druga strana."]
-    assert lines_of(pages[9]) == ["Deseta strana."]
+    assert lines_of(pages[1]) == ["Second page."]
+    assert lines_of(pages[9]) == ["Tenth page."]
 
 
 def test_text_and_tables_are_in_reading_order() -> None:
     document = make_document(
         ["texts/1", "tables/0", "texts/0"],
-        texts=[text("Kraj pravila."), text("Rok za povrat je 21 dan.")],
-        tables=[table([["Vrsta", "Rok"], ["Knjiga", ""]])],
+        texts=[text("End of the rules."), text("Books are returned within 21 days.")],
+        tables=[table([["Type", "Period"], ["Book", ""]])],
     )
 
     assert read_pages(document)[0].blocks == (
-        TextLine("Rok za povrat je 21 dan.", top=100),
-        Table((("Vrsta", "Rok"), ("Knjiga", ""))),
-        TextLine("Kraj pravila.", top=100),
+        TextLine("Books are returned within 21 days.", top=100),
+        Table((("Type", "Period"), ("Book", ""))),
+        TextLine("End of the rules.", top=100),
     )
 
 
@@ -102,16 +102,16 @@ def test_heading_that_was_read_after_its_text_goes_back_above_it() -> None:
     document = make_document(
         ["texts/0", "tables/0", "texts/1"],
         texts=[
-            at(text("Rok zavisi od vrste."), box(top=130)),
-            at(text("Rokovi", label="section_header"), box(top=100)),
+            at(text("The period depends on the type."), box(top=130)),
+            at(text("Loan periods", label="section_header"), box(top=100)),
         ],
-        tables=[at(table([["Vrsta", "Rok"], ["Knjiga", "21 dan"]]), box(top=160))],
+        tables=[at(table([["Type", "Period"], ["Book", "21 days"]]), box(top=160))],
     )
 
     assert read_pages(document)[0].blocks == (
-        TextLine("Rokovi", top=100),
-        TextLine("Rok zavisi od vrste.", top=130),
-        Table((("Vrsta", "Rok"), ("Knjiga", "21 dan"))),
+        TextLine("Loan periods", top=100),
+        TextLine("The period depends on the type.", top=130),
+        Table((("Type", "Period"), ("Book", "21 days"))),
     )
 
 
@@ -121,18 +121,18 @@ def test_order_does_not_change_when_blocks_are_side_by_side() -> None:
     document = make_document(
         ["texts/0", "texts/1", "texts/2", "texts/3"],
         texts=[
-            at(text("Rokovi"), box(top=100, **left)),
-            at(text("Rok je 21 dan."), box(top=130, **left)),
-            at(text("Članarina"), box(top=100, **right)),
-            at(text("Članarina je 10 KM."), box(top=130, **right)),
+            at(text("Loan periods"), box(top=100, **left)),
+            at(text("The period is 21 days."), box(top=130, **left)),
+            at(text("Membership fee"), box(top=100, **right)),
+            at(text("The fee is 10 euros."), box(top=130, **right)),
         ],
     )
 
     assert lines_of(read_pages(document)[0]) == [
-        "Rokovi",
-        "Rok je 21 dan.",
-        "Članarina",
-        "Članarina je 10 KM.",
+        "Loan periods",
+        "The period is 21 days.",
+        "Membership fee",
+        "The fee is 10 euros.",
     ]
 
 
@@ -141,53 +141,61 @@ def test_side_by_side_blocks_on_one_page_do_not_stop_the_correction_on_another()
         ["texts/0", "texts/1", "texts/2", "texts/3"],
         page_count=2,
         texts=[
-            at(text("Direktor", page=1), box(top=100, left=320, right=550)),
-            at(text("Datum", page=1), box(top=95, left=50, right=280)),
-            at(text("Rok je 21 dan.", page=2), box(top=130)),
-            at(text("Rokovi", page=2), box(top=100)),
+            at(text("Director", page=1), box(top=100, left=320, right=550)),
+            at(text("Date", page=1), box(top=95, left=50, right=280)),
+            at(text("The period is 21 days.", page=2), box(top=130)),
+            at(text("Loan periods", page=2), box(top=100)),
         ],
     )
 
     pages = read_pages(document)
 
     assert [lines_of(page) for page in pages] == [
-        ["Direktor", "Datum"],
-        ["Rokovi", "Rok je 21 dan."],
+        ["Director", "Date"],
+        ["Loan periods", "The period is 21 days."],
     ]
 
 
 def test_text_inside_lists_and_pictures_is_kept() -> None:
     document = make_document(
         ["groups/0", "pictures/0"],
-        texts=[text("- prva stavka"), text("PRIMLJENO")],
+        texts=[text("- first item"), text("RECEIVED")],
         groups=[container("texts/0")],
         pictures=[container("texts/1")],
     )
 
-    assert lines_of(read_pages(document)[0]) == ["- prva stavka", "PRIMLJENO"]
+    assert lines_of(read_pages(document)[0]) == ["- first item", "RECEIVED"]
 
 
 def test_numbering_of_headings_is_kept() -> None:
-    heading = text("1.2 Rokovi", label="list_item") | {"text": "Rokovi", "marker": "1.2"}
+    heading = text("1.2 Loan periods", label="list_item") | {
+        "text": "Loan periods",
+        "marker": "1.2",
+    }
 
-    assert lines_of(read_pages(make_document(["texts/0"], texts=[heading]))[0]) == ["1.2 Rokovi"]
+    assert lines_of(read_pages(make_document(["texts/0"], texts=[heading]))[0]) == [
+        "1.2 Loan periods"
+    ]
 
 
 def test_contents_are_left_out_but_headers_are_kept_for_later() -> None:
     document = make_document(
         ["texts/0", "tables/0", "texts/1"],
         texts=[
-            text("Član 10.", label="page_header", layer="furniture"),
-            text("Rok za povrat je 21 dan."),
+            text("Article 10.", label="page_header", layer="furniture"),
+            text("Books are returned within 21 days."),
         ],
-        tables=[table([["1. Rokovi", "3"]], label="document_index")],
+        tables=[table([["1. Loan periods", "3"]], label="document_index")],
     )
 
-    assert lines_of(read_pages(document)[0]) == ["Član 10.", "Rok za povrat je 21 dan."]
+    assert lines_of(read_pages(document)[0]) == [
+        "Article 10.",
+        "Books are returned within 21 days.",
+    ]
 
 
 def test_paragraph_across_two_pages_is_split_so_that_each_part_has_its_page() -> None:
-    first, second = "Rok se produžava ako knjigu nije", "tražio drugi korisnik."
+    first, second = "The period is extended if the book was not", "requested by another member."
     paragraph = text(f"{first} {second}")
     paragraph["prov"] = [
         place(1, 0, len(first)),
@@ -200,7 +208,7 @@ def test_paragraph_across_two_pages_is_split_so_that_each_part_has_its_page() ->
 
 
 def test_share_of_broken_characters_is_counted_per_page() -> None:
-    texts = [text("Rok \ufffd\ufffd\ufffd", page=1), text("Rok je 21 dan.", page=2)]
+    texts = [text("Due \ufffd\ufffd\ufffd", page=1), text("The period is 21 days.", page=2)]
 
     pages = read_pages(make_document(["texts/0", "texts/1"], page_count=2, texts=texts))
 

@@ -30,8 +30,8 @@ def read(*pages: Page) -> list[tuple[int, tuple[TextLine | Table, ...]]]:
 
 
 def test_headers_are_removed_but_a_heading_at_the_page_top_stays() -> None:
-    header, heading = TextLine("Pravilnik o biblioteci", top=30), TextLine("Član 10.", top=60)
-    rule = TextLine("Rok za povrat je 21 dan.", top=90)
+    header, heading = TextLine("Library rules", top=30), TextLine("Article 10.", top=60)
+    rule = TextLine("Books are returned within 21 days.", top=90)
 
     pages = read(make_page(1, header, rule), make_page(2, header, heading), make_page(3, header))
 
@@ -39,7 +39,7 @@ def test_headers_are_removed_but_a_heading_at_the_page_top_stays() -> None:
 
 
 def test_contents_page_is_left_out_and_the_others_keep_their_numbers() -> None:
-    headings = [f"Poglavlje {name}" for name in ("prvo", "drugo", "treće", "četvrto", "peto")]
+    headings = [f"Chapter {name}" for name in ("one", "two", "three", "four", "five")]
     contents = [TextLine(f"{text} ..... 2", top=60) for text in headings]
     chapters = [TextLine(text, top=60) for text in headings]
 
@@ -47,7 +47,7 @@ def test_contents_page_is_left_out_and_the_others_keep_their_numbers() -> None:
 
 
 def test_suspicious_pages_are_loaded_and_reported() -> None:
-    line = TextLine("Rok za povrat je 21 dan.", top=60)
+    line = TextLine("Books are returned within 21 days.", top=60)
     parser = FakeParser([make_page(1, line), make_page(2), make_page(3, line, broken=0.5)])
 
     result = DocumentReader(parser).read(b"%PDF")

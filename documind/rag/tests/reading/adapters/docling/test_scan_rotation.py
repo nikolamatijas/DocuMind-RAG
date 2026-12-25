@@ -8,7 +8,7 @@ from documind.rag.reading.adapters.docling.scan_rotation import turn_scans_uprig
 from documind.rag.reading.errors import DocumentReadError
 from documind.rag.tests.reading.pdf_factory import build_pdf, make_scan
 
-LINES = ["Rok za povrat knjige je 21 dan.", "Knjige iz fonda važe i za goste."] * 5
+LINES = ["Books are returned within 21 days.", "Guests may borrow them too."] * 5
 
 
 def join(*documents: bytes) -> bytes:
@@ -45,7 +45,7 @@ def test_scan_that_is_already_marked_as_turned_stays_the_same() -> None:
 
 @pytest.mark.parametrize(
     "content",
-    [build_pdf([LINES]), make_scan(LINES), build_pdf([[]]), make_scan(["Kraj."])],
+    [build_pdf([LINES]), make_scan(LINES), build_pdf([[]]), make_scan(["The end."])],
     ids=["digital", "upright scan", "blank page", "too little text"],
 )
 def test_document_without_turned_scans_is_not_changed(content: bytes) -> None:
