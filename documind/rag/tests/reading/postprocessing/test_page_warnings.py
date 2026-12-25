@@ -3,14 +3,14 @@ import pytest
 from documind.rag.reading.page import Page, Table, TextLine
 from documind.rag.reading.postprocessing.page_warnings import PageWarning, page_warnings
 
-LINE = TextLine("Knjiga se vraća u roku od 21 dan.", top=60)
+LINE = TextLine("Books are returned within 21 days.", top=60)
 
 
 @pytest.mark.parametrize(
     ("blocks", "broken_character_share", "expected"),
     [
         ((LINE,), 0, []),
-        ((Table((("Knjiga", "21 dan"),)),), 0, []),
+        ((Table((("Book", "21 days"),)),), 0, []),
         ((LINE,), 0.029, []),
         ((LINE,), 0.03, [PageWarning.BROKEN_CHARACTERS]),
         ((), 0, [PageWarning.NOTHING_FOUND]),

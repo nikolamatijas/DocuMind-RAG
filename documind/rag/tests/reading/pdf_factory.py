@@ -4,34 +4,18 @@ from io import BytesIO
 
 import pypdfium2
 
-# Letters outside ASCII get their own codes, named the way PDF fonts name them.
-_GLYPHS = {
-    "Č": "Ccaron",
-    "č": "ccaron",
-    "ć": "cacute",
-    "Š": "Scaron",
-    "š": "scaron",
-    "ž": "zcaron",
-    "đ": "dcroat",
-}
-_CODES = {letter: 128 + index for index, letter in enumerate(_GLYPHS)}
-
 
 def build_pdf(pages: list[list[str]]) -> bytes:
     """Return a PDF with one page per item; each item lists the lines of that page."""
-    names = " ".join(f"/{name}" for name in _GLYPHS.values())
     kids = " ".join(f"{4 + 2 * index} 0 R" for index in range(len(pages)))
     objects = [
         b"<< /Type /Catalog /Pages 2 0 R >>",
         f"<< /Type /Pages /Kids [{kids}] /Count {len(pages)} >>".encode(),
-        (
-            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica "
-            f"/Encoding << /Type /Encoding /Differences [128 {names}] >> >>"
-        ).encode(),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
     ]
     for index, lines in enumerate(pages):
-        shown = b" ".join(b"<" + _encode(line).hex().encode() + b"> Tj T*" for line in lines)
-        stream = b"BT /F1 12 Tf 14 TL 72 770 Td " + shown + b" ET"
+        shown = " ".join(f"<{line.encode('ascii').hex()}> Tj T*" for line in lines)
+        stream = f"BT /F1 12 Tf 14 TL 72 770 Td {shown} ET".encode()
         objects.append(
             (
                 "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] "
@@ -63,7 +47,3 @@ def make_scan(lines: list[str], turned_by: int = 0) -> bytes:
     output = BytesIO()
     image.save(output, format="PDF", resolution=300)
     return output.getvalue()
-
-
-def _encode(line: str) -> bytes:
-    return bytes(_CODES.get(character) or ord(character) for character in line)

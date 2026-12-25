@@ -12,7 +12,7 @@ from documind.rag.reading.page import Page
 from documind.rag.tests.reading.pdf_factory import build_pdf, make_scan
 
 # What is in it does not matter, because the answers are prepared.
-PDF = build_pdf([["Rok za povrat knjige je 21 dan.", "Knjige iz fonda važe i za goste."]])
+PDF = build_pdf([["Books are returned within 21 days.", "Guests may borrow them too."]])
 ANSWER = {
     "status": "success",
     "errors": [],
@@ -54,7 +54,7 @@ def test_turned_scan_is_sent_upright() -> None:
         requests.append(request)
         return httpx.Response(200, json=ANSWER)
 
-    make_parser(respond).parse(make_scan(["Rok za povrat knjige je 21 dan."] * 5, turned_by=90))
+    make_parser(respond).parse(make_scan(["Books are returned within 21 days."] * 5, turned_by=90))
 
     sent = requests[0].content
     sent_pdf = pypdfium2.PdfDocument(sent[sent.index(b"%PDF") :])
