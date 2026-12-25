@@ -1,0 +1,72 @@
+# Local development only: the API has no authentication, so every port is
+# bound to 127.0.0.1.
+name: documind
+
+services:
+  api:
+    build: .
+    env_file: .env
+    volumes:
+      - .:/app
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+      docling:
+        condition: service_healthy
+
+  db:
+    image: pgvector/pgvector:1.0.0-pg18-trixie
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?set it in .env}
+      POSTGRES_USER: ${POSTGRES_USER:?set it in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env}
+    volumes:
+      # PostgreSQL 18 images keep data in a versioned subdirectory of this path.
+      - postgres_data:/var/lib/postgresql
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  ollama:
+    image: ollama/ollama:0.40.25
+    # Requires an NVIDIA GPU. Remove this line to run on CPU.
+    gpus: all
+    volumes:
+      - ollama_data:/root/.ollama
+    ports:
+      - "127.0.0.1:11434:11434"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  docling:
+    # Reads documents. Runs on CPU, because the GPU memory is left to Ollama.
+    image: quay.io/docling-project/docling-serve-cpu:v1.43.0
+    environment:
+      # In seconds. The default of 2 minutes is too short for a long scanned document.
+      DOCLING_SERVE_MAX_SYNC_WAIT: 1800
+      # Each worker loads its own copy of the models.
+      DOCLING_SERVE_ENG_LOC_NUM_WORKERS: 1
+    ports:
+      - "127.0.0.1:5001:5001"
+    healthcheck:
+      # Answers only after the models are loaded.
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:5001/ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 120s
+
+volumes:
+  postgres_data:
+  ollama_data:

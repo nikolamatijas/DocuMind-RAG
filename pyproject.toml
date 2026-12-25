@@ -1,0 +1,19 @@
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ANN", "DJ", "T20", "PT", "S", "RUF"]
+
+# The letter that OCR returns for "i" is corrected in code, so it has to be written there.
+allowed-confusables = ["ı"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/*" = ["S101"]
+"**/migrations/*" = ["RUF012"]
+"config/settings/*" = ["F403", "F405"]
+
+[tool.pytest]
+DJANGO_SETTINGS_MODULE = "config.settings.test"
+testpaths = ["config", "documind"]
+addopts = ["--strict-markers"]
