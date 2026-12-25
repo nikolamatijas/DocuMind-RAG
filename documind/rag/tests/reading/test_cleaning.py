@@ -76,8 +76,16 @@ def make_chapters(first_page: int) -> list[PdfPage]:
         [f"{heading} . . . . {n}" for n, heading in enumerate(HEADINGS, start=3)],
         [heading.upper() for heading in HEADINGS],
         ["Contents", *HEADINGS, "Naslov prelomljen", "u dva reda"],
+        [f"{heading} .......c aaa eaae {n}" for n, heading in enumerate(HEADINGS, start=3)],
     ],
-    ids=["same text", "dots and page numbers", "no numbering", "capitals", "a few other lines"],
+    ids=[
+        "same text",
+        "dots and page numbers",
+        "no numbering",
+        "capitals",
+        "a few other lines",
+        "dots that OCR read as letters",
+    ],
 )
 def test_contents_page_is_dropped_and_others_keep_their_numbers(entries: list[str]) -> None:
     cover = make_text_page(1, ["Pravila biblioteke"])
@@ -107,6 +115,13 @@ def test_contents_that_continue_on_the_next_page_are_dropped_whole() -> None:
 )
 def test_other_pages_are_kept(lines: list[str]) -> None:
     pages = [make_text_page(1, lines), *make_chapters(first_page=2)]
+
+    assert remove_contents_pages(pages) == pages
+
+
+def test_lines_that_only_start_with_a_short_later_line_do_not_count() -> None:
+    text = make_text_page(1, [f"Knjiga {letter} se vraća na vrijeme." for letter in "abcde"])
+    pages = [text, make_text_page(2, ["Knjiga"])]
 
     assert remove_contents_pages(pages) == pages
 

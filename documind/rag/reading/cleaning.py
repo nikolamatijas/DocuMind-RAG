@@ -15,6 +15,8 @@ _SAME_HEIGHT_TOLERANCE = 2
 CONTENTS_LINE_SHARE = 0.5
 # Below this, a title page whose only line is repeated later would count as contents.
 CONTENTS_MIN_LINES = 5
+# In characters. Ordinary sentences too often start with a line shorter than this.
+CONTENTS_MIN_HEADING_LENGTH = 8
 
 
 @dataclass(frozen=True)
@@ -47,6 +49,9 @@ def remove_repeated_lines(pages: list[PdfPage]) -> list[PdfPage]:
 
 def remove_contents_pages(pages: list[PdfPage]) -> list[PdfPage]:
     """Drop tables of contents: pages where enough lines are headings of later pages.
+
+    A line counts even if it only starts with a heading, because OCR can read the dots
+    after it as letters.
 
     Such a page names every topic and answers nothing. The other pages keep their
     numbers. Remove repeated lines first, or headers and footers count as headings.
@@ -86,7 +91,8 @@ def _count_pages_with(line: TextLine, positions: dict[str, list[_LinePosition]])
 def _is_contents_page(lines: list[str], later_lines: set[str]) -> bool:
     if len(lines) < CONTENTS_MIN_LINES:
         return False
-    found_later = sum(line in later_lines for line in lines)
+    headings = tuple(line for line in later_lines if len(line) >= CONTENTS_MIN_HEADING_LENGTH)
+    found_later = sum(line in later_lines or line.startswith(headings) for line in lines)
     return found_later / len(lines) >= CONTENTS_LINE_SHARE
 
 
