@@ -24,7 +24,23 @@ def text(content: str, page: int = 1, label: str = "text", layer: str = "body") 
 
 
 def place(page: int, start: int, end: int) -> Json:
-    return {"page_no": page, "bbox": {"t": PAGE_HEIGHT - 100}, "charspan": [start, end]}
+    return {"page_no": page, "bbox": box(top=100), "charspan": [start, end]}
+
+
+def box(top: int, height: int = 20, left: int = 50, right: int = 550) -> Json:
+    """Return the edges of an item. Docling measures them from the bottom of the page."""
+    return {
+        "l": left,
+        "r": right,
+        "t": PAGE_HEIGHT - top,
+        "b": PAGE_HEIGHT - top - height,
+        "coord_origin": "BOTTOMLEFT",
+    }
+
+
+def at(item: Json, position: Json) -> Json:
+    """Return the item moved to another place on its page."""
+    return item | {"prov": [item["prov"][0] | {"bbox": position}]}
 
 
 def table(rows: list[list[str]], page: int = 1, label: str = "table") -> Json:
@@ -80,6 +96,64 @@ def test_text_and_tables_are_in_reading_order() -> None:
         Table((("Vrsta", "Rok"), ("Knjiga", ""))),
         TextLine("Kraj pravila.", top=100),
     )
+
+
+def test_heading_that_was_read_after_its_text_goes_back_above_it() -> None:
+    document = make_document(
+        ["texts/0", "tables/0", "texts/1"],
+        texts=[
+            at(text("Rok zavisi od vrste."), box(top=130)),
+            at(text("Rokovi", label="section_header"), box(top=100)),
+        ],
+        tables=[at(table([["Vrsta", "Rok"], ["Knjiga", "21 dan"]]), box(top=160))],
+    )
+
+    assert read_pages(document)[0].blocks == (
+        TextLine("Rokovi", top=100),
+        TextLine("Rok zavisi od vrste.", top=130),
+        Table((("Vrsta", "Rok"), ("Knjiga", "21 dan"))),
+    )
+
+
+def test_order_does_not_change_when_blocks_are_side_by_side() -> None:
+    left = {"left": 50, "right": 280}
+    right = {"left": 320, "right": 550}
+    document = make_document(
+        ["texts/0", "texts/1", "texts/2", "texts/3"],
+        texts=[
+            at(text("Rokovi"), box(top=100, **left)),
+            at(text("Rok je 21 dan."), box(top=130, **left)),
+            at(text("Članarina"), box(top=100, **right)),
+            at(text("Članarina je 10 KM."), box(top=130, **right)),
+        ],
+    )
+
+    assert lines_of(read_pages(document)[0]) == [
+        "Rokovi",
+        "Rok je 21 dan.",
+        "Članarina",
+        "Članarina je 10 KM.",
+    ]
+
+
+def test_side_by_side_blocks_on_one_page_do_not_stop_the_correction_on_another() -> None:
+    document = make_document(
+        ["texts/0", "texts/1", "texts/2", "texts/3"],
+        page_count=2,
+        texts=[
+            at(text("Direktor", page=1), box(top=100, left=320, right=550)),
+            at(text("Datum", page=1), box(top=95, left=50, right=280)),
+            at(text("Rok je 21 dan.", page=2), box(top=130)),
+            at(text("Rokovi", page=2), box(top=100)),
+        ],
+    )
+
+    pages = read_pages(document)
+
+    assert [lines_of(page) for page in pages] == [
+        ["Direktor", "Datum"],
+        ["Rokovi", "Rok je 21 dan."],
+    ]
 
 
 def test_text_inside_lists_and_pictures_is_kept() -> None:
