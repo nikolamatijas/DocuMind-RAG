@@ -19,7 +19,9 @@ Pri razlici važi: plan tekuće faze → `PLAN.md` → specifikacija. Ako ovaj f
 
 ## Stanje
 
-**Završen je korak 1 faze 1:** Django projekat, Docker Compose i modeli `Document` i `DocumentVersion`. Iz koraka 2 postoji čitanje cijelog PDF-a (`build_document_reader()` u `documind/rag/configuration.py`): digitalni tekst i tabele, OCR za skenirane stranice, uklanjanje zaglavlja, podnožja i sadržaja. Skenirane tabele se još čitaju kao običan tekst, a ništa se ne upisuje u bazu. Sve označeno sa „ciljno“ je planirano, ali nije napravljeno: provjeri da fajl ili komanda postoji prije nego što se na nju osloniš.
+**Završen je korak 1 faze 1:** Django projekat, Docker Compose i modeli `Document` i `DocumentVersion`. Iz koraka 2 postoji čitanje cijelog PDF-a (`build_document_reader()` u `documind/rag/configuration.py`): digitalni tekst i tabele, OCR za skenirane stranice, uklanjanje zaglavlja, podnožja i sadržaja. Skenirane tabele se još čitaju kao običan tekst (ciljno: polje po polje, uz OpenCV), a ništa se ne upisuje u bazu. Sve označeno sa „ciljno“ je planirano, ali nije napravljeno: provjeri da fajl ili komanda postoji prije nego što se na nju osloniš.
+
+Napredak po koracima je u tabeli na početku `docs/FAZA_1.md`; ažuriraj je u istoj promjeni kojom završiš korak.
 
 Kad promjena učini nešto ovdje netačnim (struktura, komanda, faza), ažuriraj ovaj fajl u istoj promjeni i skini oznaku „ciljno“ tek kad je stvar isprobana.
 
@@ -33,7 +35,7 @@ Ako zadatak traži nešto van faze, reci to prije pisanja koda.
 
 ## Stack
 
-Python 3.15 u kontejneru, Django + DRF, PostgreSQL + pgvector (host port **5433**), Docker Compose, pytest, ruff. Odgovore generiše Anthropic API. Embedding provider je iza interfejsa, a izbor ide kroz konfiguraciju; model nije zaključan, pa njegovo ime i dimenziju ne pretpostavljaj u logici.
+Python 3.14 u kontejneru, Django + DRF, PostgreSQL + pgvector (host port **5433**), Docker Compose, pytest, ruff. Odgovore generiše Anthropic API. Embedding provider je iza interfejsa, a izbor ide kroz konfiguraciju; model nije zaključan, pa njegovo ime i dimenziju ne pretpostavljaj u logici.
 
 Komande (ispred `python`, `pytest` i `ruff` ide `docker compose exec api`):
 

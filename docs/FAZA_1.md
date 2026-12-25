@@ -8,6 +8,25 @@ Učitati 11 odabranih PDF-ova iz `source/`, postaviti pitanje preko jednog endpo
 
 **Van obima:** upload, login, React, Celery, Redis, streaming, istorija razgovora, prava pristupa, lokalni LLM, ostali formati, ćirilica i razilaženje izvora. Demo zato radi samo lokalno.
 
+## Napredak
+
+Stanje: 25. 12. 2026. Tabela se ažurira u istoj izmjeni kojom se korak završi.
+
+| Korak | Status |
+|---|---|
+| 1. Inicijalizacija | završeno |
+| 2.1 Tekst po stranici, pravilo za OCR, upozorenja | završeno |
+| 2.2 Digitalne tabele, zaglavlja i podnožja, sadržaj | završeno |
+| 2.3 OCR, rotacija, slovo „ı“, spajanje sa digitalnim tekstom | završeno |
+| 2.4 Dvije preostale stranice sadržaja | završeno |
+| 2.5 [Tabele u skenovima](ODLUKE.md#ocr) | u toku |
+| 2.6 Zajednički pregled po 2 stranice iz svakog skena | nije počelo |
+| 3. Chunking i učitavanje | nije počelo |
+| 4. Evaluacioni skup i prvo mjerenje | nacrt od 35 pitanja postoji, čeka pregled korisnika |
+| 5. Hybrid pretraga | nije počelo |
+| 6. Odgovor i endpoint | nije počelo |
+| 7. Zatvaranje faze | nije počelo |
+
 ## Kriterijumi za kraj faze
 
 1. Recall@5 ≥ 80% na pitanjima koja imaju odgovor.
@@ -60,7 +79,7 @@ pitanje
 
 | Dio | Izbor | Napomena |
 |---|---|---|
-| Backend | Django + DRF, Python 3.15 u kontejneru | Najnovije stabilne verzije biblioteka, tačno fiksirane. Lokalna verzija Pythona nije bitna |
+| Backend | Django + DRF, Python 3.14 u kontejneru | Najnovije stabilne verzije biblioteka, tačno fiksirane. Lokalna verzija Pythona nije bitna |
 | Baza | PostgreSQL + pgvector, port **5433** | Na 5432 već nešto sluša na mašini |
 | Embeddings | BGE-M3 preko Ollama u Dockeru | RTX 4060 sa 8 GB VRAM-a bi trebalo da bude dovoljan |
 | Čitanje PDF-a | `pdfplumber`, iza interfejsa | [Istraživanje](ISTRAZIVANJE_PDF.md) |
@@ -83,7 +102,7 @@ Vector indeks nije potreban. Za ovoliki korpus tačna pretraga je dovoljna i ne 
 - `pdfplumber` za tekst, iza našeg interfejsa. Odluka o OCR-u se donosi za svaku stranicu: ispod 50 znakova bez razmaka ide na OCR.
 - Rotirane stranice se ispravljaju prije OCR-a.
 - Slovo „ı“ iz OCR-a se ispravlja po [pravilima](ODLUKE.md#ocr). Keš za OCR se za sada ne pravi.
-- Tabele se čitaju po ćelijama i čuvaju kao redovi i ćelije; zapis za pretragu se bira u koraku 3.
+- Digitalne tabele se čitaju po ćelijama i čuvaju kao redovi i ćelije; zapis za pretragu se bira u koraku 3. Skenirane tabele se čitaju isto tako: OpenCV nalazi polja, a Tesseract čita svako posebno.
 - Uklanjaju se zaglavlja, podnožja i stranice sadržaja.
 - **Provjera:** ručni pregled po 2 stranice iz svakog skena. Ako Tesseract nije dovoljno dobar, tražimo alternativu prije nastavka.
 
@@ -172,7 +191,7 @@ source/                  korpus (nije u gitu)
 
 | Rizik | Odgovor |
 |---|---|
-| OCR griješi na tabelama i dijakriticima | Provjera već u koraku 2; normalizacija ublažava greške u dijakriticima |
+| OCR griješi na tabelama i dijakriticima | Tabele se čitaju polje po polje; normalizacija ublažava greške u dijakriticima |
 | Beskonačno doterivanje | Kad su kriterijumi ispunjeni, faza se zatvara, a ideje idu u fazu 6 |
 
 ## Donesene odluke
@@ -183,7 +202,7 @@ Sve potvrđene odluke su u [ODLUKE.md](ODLUKE.md).
 
 1. **API ključ.** Potreban je od koraka 6. Upisuje se samo u `.env`.
 2. **RAG odluke, po koracima:**
-   - Korak 2: skenirane tabele
+   - Korak 2: red skenirane tabele koji se nastavlja na sljedećoj stranici
    - Korak 3: zapis tabela, strategija i veličina chunkova, overlap, dodati kontekst, polja `Chunk` modela
    - Korak 4: potvrda pitanja i odgovora, način mjerenja
    - Korak 5: normalizacija, stemming, identifikatori, način spajanja rezultata

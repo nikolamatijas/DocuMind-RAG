@@ -11,6 +11,7 @@ Kad se odluka promijeni, ovdje se mijenja tekst i datum, a u razlogu se navodi �
 | **Sadržaj smije u cloud** za LLM, embeddings i OCR, uključujući cijele dokumente | Privatnost se uvodi kasnije, a lokalni LLM ostaje u fazi 4. Ovo samo po sebi ne mijenja izabrane alate | 23. 12. 2026. |
 | **Zamjenjivi alati idu iza našeg interfejsa**: čitanje PDF-a, OCR, embeddings, LLM | Zamjena je novi adapter i promjena konfiguracije. Ostatak koda ne uvozi biblioteku direktno. Drugi adapter se ne piše unaprijed | 24. 12. 2026. |
 | **Env varijable čita `django-environ`** | Poznata biblioteka umjesto sopstvenih funkcija, sa podrškom za brojeve, liste i adrese baza. Prazna obavezna vrijednost se više ne prijavljuje pri pokretanju, a neispravan broj daje grešku bez imena varijable | 24. 12. 2026. |
+| **Python 3.14 u kontejneru**, umjesto 3.15 | `onnxruntime`, koji traži većina alata za OCR i raspored stranice, još nema paket za 3.15. Na noviju verziju se prelazi kad je podrže biblioteke koje koristimo | 25. 12. 2026. |
 
 ## Dokumenti i korpus
 
@@ -31,6 +32,7 @@ Kad se odluka promijeni, ovdje se mijenja tekst i datum, a u razlogu se navodi �
 | **Tabela preko dvije stranice ostaje u dva dijela** | Stranica u citatu ostaje tačna. Vidi napomenu ispod | 24. 12. 2026. |
 | **Uklanja se red koji se ponavlja na istoj visini na bar pola stranica**, a brojevi se pri poređenju zanemaruju. Računaju se samo stranice sa tekstom, a red mora biti na najmanje 3 | Zaglavlja i podnožja bi ušla u mnoge chunkove. Prag od pola stranica čuva naslove članova, koji se na istoj visini javljaju na 27% stranica zakona | 24. 12. 2026. |
 | **Izostavlja se stranica sadržaja: bar pola njenih redova ponavlja se na kasnijim stranicama**, a redova je najmanje 5. Pri poređenju se zanemaruju numeracija, tačkice i broj stranice | Pominje sve teme, a ne sadrži nijedan odgovor. Pravilo ne zavisi od riječi „Sadržaj“, jezika ni linkova. Na korpusu se na stranicama sadržaja ponavlja 83–93% redova, a na ostalima najviše 28% | 24. 12. 2026. |
+| **Red se računa kao dio sadržaja i kad samo počinje nekim kasnijim redom** od bar 8 znakova. Ranije je morao biti isti | OCR tačkice između naslova i broja stranice čita kao slova. Na dvije skenirane stranice sadržaja udio je porastao sa 0% i 20% na 80%, a na ostalim stranicama sa bar 5 redova je najviše 37% | 24. 12. 2026. |
 
 **Napomena o zaglavlju tabele.** Bilo je dogovoreno i da se zaglavlje kolona prepiše na nastavak tabele kad nedostaje. Pregled je pokazao da takvog slučaja u digitalnim dokumentima nema: od 22 para, 20 ima ponovljeno zaglavlje, a u 2 na sljedećoj stranici počinje druga tabela. Prepisivanje bi tim dvjema dalo pogrešne nazive kolona, pa se ne uvodi. Pitanje se vraća kod skeniranih tabela, gdje nastavak ne ponavlja naziv reda.
 
@@ -49,6 +51,7 @@ Kad se odluka promijeni, ovdje se mijenja tekst i datum, a u razlogu se navodi �
 | **Cifra „1“ se ne ispravlja u „i“** | Pogrešan broj člana, roka ili iznosa je gori od pogrešnog slova | 24. 12. 2026. |
 | **Čuva se ispravljeni tekst, a ne i sirovi tekst iz OCR-a** | Original je PDF, a sirovi tekst se iz njega može ponovo dobiti | 24. 12. 2026. |
 | **Keš za OCR se za sada ne pravi**; ponovo se razmatra u fazi 4 | Štedi samo vrijeme, a uvodi rizik da se koristi zastario tekst. OCR 77 stranica traje nekoliko minuta. Ranije se uvodi samo ako čekanje počne da smeta pri podešavanju chunkinga | 24. 12. 2026. |
+| **Skenirane tabele se čitaju već u fazi 1: OpenCV nalazi polja po iscrtanim linijama, a Tesseract čita svako polje posebno** (`--psm 6`). Ranije je bilo dogovoreno da se u fazi 1 čitaju kao običan tekst | Kao običan tekst neki brojevi nestanu ili nisu uz pravi red, a bar 2 od 23 razvojna pitanja zavise od tih tabela. U probi su nađene sve 18 stranica sa tabelom i 32 od 32 broja uz pravi red. Izbor se ponovo provjerava u fazi 2, jer je kod osjetljiv na prekinute linije i nagnute skenove. [Istraživanje](ISTRAZIVANJE_OCR.md#naknadna-proba-polja-skeniranih-tabela) | 25. 12. 2026. |
 
 **Pravila za „ı“**, redom:
 

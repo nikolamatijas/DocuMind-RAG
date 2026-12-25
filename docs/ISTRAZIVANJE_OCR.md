@@ -136,6 +136,23 @@ Datum: 24. 12. 2026. Tesseract 5.5.0, 300 dpi: 59 digitalnih stranica pravnog te
 - Oba modela u pravnom tekstu oko 290 puta čitaju „j“ kao „J“. Na skenovima to nije nađeno.
 - Skenovi nemaju tačan tekst za poređenje, pa se greška koju prave oba modela ne vidi.
 
+## Naknadna proba: polja skeniranih tabela
+
+Datum: 25. 12. 2026. Python 3.14, OpenCV 5.1.0, Tesseract 5.5.0, 300 dpi. Polja se nalaze po iscrtanim linijama, bez AI modela, a Tesseract čita svako polje posebno. Isprobano na svih 108 skeniranih stranica iz `source/`; tabele su na 18, a u njima su 32 para „naziv → broj“.
+
+| Čime se nalaze polja | Broj uz pravi red |
+|---|---|
+| `Pillow` + `pdfplumber` | 27/32; drugo podešavanje 23/32 |
+| **OpenCV** | **32/32** |
+
+- **Nađene su sve 18 stranica sa tabelom**, sa svih 5 kolona, uključujući prazne kolone i tabelu sa jednim redom.
+- **Jedna lažna tabela:** pečat. Rješava je uslov da je tabela široka bar trećinu stranice.
+- **`--psm 6` je presudan.** Podrazumijevani režim Tesseracta izgubi sve usamljene cifre.
+- U praznim poljima Tesseract ponekad vidi „|“, pa se takva polja ne šalju na OCR.
+- Vrijeme po stranici je približno isto kao za čitanje cijele stranice, a OpenCV i NumPy zauzimaju oko 240 MB.
+- **Slabosti na izmišljenim tabelama:** prekidi linija od 8 piksela znače da tabela nije nađena, a kod prekida od 4 piksela, linija od 6 piksela i debljih i nagiba od 0,7° ili više dio polja je pogrešan. Dodatno podešavanje je pogoršalo rezultat i na stvarnim stranicama dalo dvije lažne tabele, pa je odbačeno.
+- Sve tabele su iz jednog dokumenta. Tekst u poljima je poređen samo sa čitanjem cijele stranice, ne sa ručnim prepisom.
+
 ## Ostale opcije (nisu testirane)
 
 ### Lokalne

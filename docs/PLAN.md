@@ -11,7 +11,7 @@ Kvalitet odgovora nad stvarnim dokumentima je najveći rizik projekta. Za njegov
 | Faza | Obuhvat | Gotovo je kada |
 |---|---|---|
 | **1. RAG demo** | Inicijalizacija projekta, učitavanje PDF-ova sa fajl sistema, osnovni OCR, hybrid pretraga, jedan endpoint za pitanja, evaluacija | Recall@5 ≥ 80% i ispravno „nema dovoljno podataka“ na pitanjima bez odgovora |
-| **2. Aplikacija oko RAG-a** | Upload, Celery + Redis, statusi obrade i retry, upozorenje za stranice sa velikom slikom ([odluka](ODLUKE.md#čitanje-pdf-a)), login, osnovni React interfejs, streaming, CI | Korisnik kroz interfejs doda PDF i dobije odgovor sa citatima |
+| **2. Aplikacija oko RAG-a** | Upload, Celery + Redis, statusi obrade i retry, upozorenje za stranice sa velikom slikom ([odluka](ODLUKE.md#čitanje-pdf-a)), provjera čitanja skeniranih tabela na dokumentima korisnika ([odluka](ODLUKE.md#ocr)), login, osnovni React interfejs, streaming, CI | Korisnik kroz interfejs doda PDF i dobije odgovor sa citatima |
 | **3. DMS i prava pristupa** | Folderi, tagovi, verzije, arhiva, duplikati, uloge, prava po folderu | Testovi potvrđuju da sadržaj ne curi kroz API, pretragu ni RAG |
 | **4. Asistent i pouzdanost** | Istorija razgovora, preformulisanje pitanja, DOCX/MD/HTML/TXT, ćirilica i transliteracija, prikaz razilaženja izvora, lokalni LLM, ocjene odgovora, audit, rate limiting, evidencija troška | Ispunjeni kriterijumi prihvatanja MVP-a (poglavlje 10.1 specifikacije) |
 | **5. Deployment** | Server, backup i testirano vraćanje, nadogradnje, ponovno indeksiranje | Sistem radi na serveru, a vraćanje iz backupa je isprobano |
