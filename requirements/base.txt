@@ -6,3 +6,4 @@ pgvector==0.5.1
 pillow==13.0.0
 psycopg[binary]==3.3.10
 pypdfium2==5.16.0
+tokenizers==1.0.1
