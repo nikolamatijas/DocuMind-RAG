@@ -1,9 +1,14 @@
-"""Documents and their versions."""
+"""Documents, their versions and the chunks that search finds."""
 
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
+from pgvector.django import VectorField
 
 from documind.documents.enums import DateSource
+
+# The size of the vector column. An embedding model with another size needs a migration.
+EMBEDDING_DIMENSIONS = 1024
 
 
 class Document(models.Model):
@@ -54,3 +59,40 @@ class DocumentVersion(models.Model):
 
     def __str__(self) -> str:
         return f"{self.document_id} v{self.number}"
+
+
+class Chunk(models.Model):
+    """A piece of one document version, with the vector that search compares."""
+
+    document_version = models.ForeignKey(
+        DocumentVersion, on_delete=models.CASCADE, related_name="chunks"
+    )
+    position = models.PositiveIntegerField()
+    text = models.TextField()
+    # The context that was in front of the text when the vector was made, never part of a citation.
+    header = models.TextField()
+    # From the widest heading to the closest one, empty for text before the first heading.
+    heading_path = ArrayField(models.TextField(), blank=True)
+    page_start = models.PositiveIntegerField()
+    page_end = models.PositiveIntegerField()
+    embedding = VectorField(dimensions=EMBEDDING_DIMENSIONS)
+    embedding_model = models.CharField(max_length=100)
+
+    class Meta:
+        constraints = (
+            models.UniqueConstraint(
+                fields=["document_version", "position"], name="chunk_unique_position"
+            ),
+            models.CheckConstraint(condition=Q(position__gte=1), name="chunk_position_positive"),
+            models.CheckConstraint(
+                condition=Q(page_start__gte=1, page_end__gte=F("page_start")),
+                name="chunk_page_range_valid",
+            ),
+            models.CheckConstraint(condition=~Q(text=""), name="chunk_text_not_empty"),
+            models.CheckConstraint(
+                condition=~Q(embedding_model=""), name="chunk_embedding_model_not_empty"
+            ),
+        )
+
+    def __str__(self) -> str:
+        return f"{self.document_version_id} #{self.position}"
