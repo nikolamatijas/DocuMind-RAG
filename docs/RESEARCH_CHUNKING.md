@@ -2,7 +2,7 @@
 
 As of 25 Dec 2026. The research covers combinations of several chunking techniques. It is based on published studies and on trying the splitting rules on our 11 documents. **Search quality was not measured on our documents**; that is possible from [step 4](PHASE_1.md#4-evaluation-set-and-first-measurement).
 
-> **Everything here is a proposal.** What applies is only what is in the [decisions](DECISIONS.md), and nothing about chunking is there yet.
+> **Everything here is a proposal.** What applies is only what is in the [decisions](DECISIONS.md), where so far the [rules for headings, for splitting text and tables, and for the added context](DECISIONS.md#chunking) are confirmed.
 
 ## Conclusion
 
@@ -67,12 +67,12 @@ The numbers were checked in the text of the papers. Most papers are preprints an
 
 Measured on saved answers from Docling, after our cleaning.
 
-**Proposal: a heading is what Docling labels as a heading, and nothing else.** The rule is the same for every document and does not depend on numbering, language or the kind of document.
+**Confirmed: a heading is what Docling labels as a heading, and nothing else.** The rule is the same for every document and does not depend on numbering, language or the kind of document.
 
 | Documents | What the labels give |
 |---|---|
 | Functional documentation (5) | All 194 labelled numbered headings follow each other without a gap, and numbered lists are not labelled as headings. Outside the title pages, 3 introductions that end with a colon are labelled wrongly, and 1 case is unclear |
-| Law | All 274 article headings are labelled |
+| Law | All 274 article headings are labelled, but 86 titles of topics above the articles are not. See the [improvements](DECISIONS.md#improvements-for-later) |
 | Code of conduct, without articles and numbering | The labels are the only sign of where a section starts |
 | Rulebooks (4) | In three, 86 of 94 article headings are labelled. In the fourth only 22 of 103 are, but its 60 other headings are labelled and still divide the text |
 
@@ -80,19 +80,19 @@ Measured on saved answers from Docling, after our cleaning.
 
 A rule that a line ending with a colon is not a heading was left out too: it changes almost nothing in the chunks.
 
-Our reading step now discards the label, so it would have to be kept in `TextLine`.
+The reading step keeps the label as a level, in `TextLine.heading_level`.
 
 ### Other ways to find the structure
 
 | Way | Works on scans | What is known | Proposal |
 |---|---|---|---|
 | Docling labels | Yes | Good in 10 of 11 documents | Base |
-| **Labels + repeated shape**: when at least 3 labelled headings are the same apart from the numbers, other lines of that shape are headings too | Yes | Tried: adds 87 headings in 4 scanned rulebooks, all of them article headings, and nothing in the other 7 documents. 79 of the 87 are in one document. No word is written in the rule | Add to the base; waiting for the user's answer |
+| **Labels + repeated shape**: when at least 3 labelled headings are the same apart from the numbers, other lines of that shape are headings too | Yes | Tried: adds 87 headings in 4 scanned rulebooks, all of them article headings, and nothing in the other 7 documents. 79 of the 87 are in one document. No word is written in the rule | Not now; an [improvement for later](DECISIONS.md#improvements-for-later) |
 | Font size and bold text | No | Needs a second PDF reader next to Docling | Not now |
 | Bookmarks in the PDF | If someone added them | None of our PDFs has any | Not now |
 | LLM marks which lines are headings, and their level | Yes | Not tried. Also gives the levels, but it is one more call for each document and the result can differ between runs | Only if the levels turn out to be needed |
 
-Docling gives every heading level 1. The path can therefore show the parent only for numbered headings, such as 5 › 5.2; for the others it has only the last heading.
+With the default settings Docling gives every heading level 1. The levels are an option, [tried later](#heading-levels-from-docling).
 
 ## Trying the rules on our documents
 
@@ -121,19 +121,51 @@ Docling gives every heading level 1. The path can therefore show the parent only
 | Section too long | Pack whole paragraphs up to the limit. Split a paragraph by sentences only when it does not fit alone |
 | Short section | Stays a separate chunk; the path gives it context |
 | Heading without text | Goes into the path of the next section |
-| Heading path | From the numbering when there is one, otherwise the last heading. A path that is too long is shortened |
+| Heading path | From the [levels given by Docling](#heading-levels-from-docling); before, from the numbering. A path that is too long is shortened |
 | Table | Stays in its section, next to the text that explains it. If it does not fit there but fits alone, it starts a new chunk |
 | Table too long | Split between rows, with the column names in every row. A row that is too long is split between cells, and its first cell is repeated |
 | Overlap | None; the path and the column names are repeated instead |
-| Section across pages | One chunk with `page_start` and `page_end`. The page of each part is kept, so that a citation can show one page |
+| Section across pages | One chunk with `page_start` and `page_end`. Keeping the page of each part was [left out for now](DECISIONS.md#chunking) |
 | Document without headings | Paragraphs packed up to the limit; the path is the document name |
 | Text before the first heading | A separate chunk; the path is the document name |
 
-Two of these were not tried on our documents: a table that starts a new chunk to stay whole, and the page of each part.
+One of these was not tried on our documents: a table that starts a new chunk to stay whole.
 
-**Size.** The proposed 450 + path ≤ 512 is our choice, not a limit of the model: BGE-M3 accepts 8192 tokens. It avoids a [reported problem](RESEARCH_EMBEDDING.md) with vectors from Ollama after 512 tokens, which was not checked in our use. Before comparing larger chunks, that has to be checked.
+**Size.** The confirmed 450 tokens and 50 more for the path are our choice, not a limit of the model: BGE-M3 accepts 8192 tokens. It avoids a [reported problem](RESEARCH_EMBEDDING.md) with vectors from Ollama after 512 tokens, which was not checked in our use. Before comparing larger chunks, that has to be checked.
 
 ## What has to be settled first
 
 - **Order of text: solved.** Docling sometimes read a heading after the text below it, so the text would go into the wrong section. The blocks are now [sorted from top to bottom](DECISIONS.md#pdf-reading), and the numbers above were measured with that correction. It stays wrong on 6 scanned pages with blocks side by side, mostly signatures.
-- **Real token counts.** All counts above are estimates until the BGE-M3 tokenizer is used.
+- **Real token counts: solved.** The counts above are estimates; the exact ones are in the next section.
+
+## Real token counts
+
+Measured with the BGE-M3 tokenizer and the confirmed rules, on the same saved answers from Docling. The document names were written by hand, because the final ones come with `ingest`.
+
+| | Estimate, 3 characters for a token | Exact |
+|---|---|---|
+| Chunks | 818 | 766 |
+| Longest chunk | 422 tokens | 450 tokens |
+| Chunks under 50 tokens | – | 134 |
+| Chunks on 2 or more pages | – | 107 |
+
+- **Characters for a token:** 3.5–3.6 in the functional documentation, 4.0–4.2 in the others.
+- **Median chunk:** 128 tokens.
+- **Context in front of the text:** at most 50 tokens, and no context had to be shortened.
+- **The longest chunk with its context:** 478 tokens.
+
+## Heading levels from Docling
+
+Docling can find the level of a heading, but the option is off by default (`do_pdf_heading_hierarchy`). It uses the bookmarks of the PDF first, then the numbering, then the look of the letters. It changes the level of a heading and does not decide what a heading is; only a bookmark can turn a list item into a heading.
+
+Tried on all 11 documents, with and without "glava" (chapter) and "član" (article) added to the words for numbering. The headings and the text of the 747 chunks are the same in both cases; only the levels differ, and with them the context of the chunks. The words are [not used for now](DECISIONS.md#chunking).
+
+| Documents | With the words | Without them (used now) |
+|---|---|---|
+| Functional documentation (5) | All 126 numbered subheadings have the same parent as by our own rule | The same |
+| Law, 65 pages, with bookmarks | Every article of the law gets its chapter | 35 articles lose their chapter, because topic titles that are not in the bookmarks get level 1 |
+| Law, the same PDF without bookmarks | Every article gets its chapter | Everything on level 1 |
+| Code of conduct | From the look of the letters, only partly right | The same |
+| Four scanned rulebooks | Almost everything on level 1, with 3 wrong levels | From the look of the letters. In two of them the title of the document is above almost every heading, which only repeats its name. In the other two there are 6 levels: some articles get the right topic above them, others a wrong one |
+
+The topic titles between the chapters and the articles of the law are still not recognised as headings, see the [improvements](DECISIONS.md#improvements-for-later).

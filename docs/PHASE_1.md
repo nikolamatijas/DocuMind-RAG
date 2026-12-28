@@ -10,7 +10,7 @@ Load the 11 selected PDFs from `source/`, ask a question through one endpoint an
 
 ## Progress
 
-As of 25 Dec 2026. The table is updated in the same change that completes a step.
+As of 28 Dec 2026. The table is updated in the same change that completes a step.
 
 | Step | Status |
 |---|---|
@@ -22,8 +22,8 @@ As of 25 Dec 2026. The table is updated in the same change that completes a step
 | 2.5 [Tables in scans](DECISIONS.md#ocr) | complete |
 | 2.6 [Move to Docling](DECISIONS.md#pdf-reading), which replaced the tools from 2.1–2.5 | complete |
 | 2.7 Joint review of 2 pages from each scan | complete; the [order of text](DECISIONS.md#pdf-reading) was corrected afterwards, and a [lost table column](DECISIONS.md#ocr) is accepted for now |
-| 3. Chunking and loading | not started |
-| 4. Evaluation set and first measurement | a draft of 35 questions exists, waiting for the user's review |
+| 3. Chunking and loading | in progress: [headings](DECISIONS.md#chunking) are chosen and marked when a document is read; the main rules for chunking are chosen, and a document can be divided into chunks, with exact token counts. The review of real chunks found [misplaced topic titles in the law](DECISIONS.md#improvements-for-later), left for later. The `Chunk` model exists. The [rules for embeddings](DECISIONS.md#embeddings) are chosen. Next: the code for embeddings through Ollama, then the `ingest` command |
+| 4. Evaluation set and first measurement | in progress: all 35 questions are [confirmed](DECISIONS.md#evaluation). The method of measurement, the command and the first measurement are still to be done |
 | 5. Hybrid search | not started |
 | 6. Answer and endpoint | not started |
 | 7. Closing the phase | not started |
@@ -42,10 +42,10 @@ As of 25 Dec 2026. The table is updated in the same change that completes a step
 | Group | Documents | Pages | State |
 |---|---|---|---|
 | Functional software documentation | 5 | 89 | Clean text, numbered headings, many tables |
-| Law (public regulation) | 1 | 59 | Clean text, structured by articles |
+| Law (public regulation) | 1 | 65 | Clean text, structured by articles, with bookmarks. [Text from January 2016](DECISIONS.md#documents-and-corpus), without later changes |
 | Internal rulebooks | 5 | 77 | **Scans without text**, Latin script |
 
-11 documents and 225 pages in total.
+11 documents and 231 pages in total.
 
 **Left out for now** (the files stay in `source/` but are not loaded):
 
@@ -108,13 +108,16 @@ A vector index is not needed. For a corpus this small, exact search is enough an
 - **Check:** manual review of 2 pages from each scan. If the result is not good enough, we look for an alternative before continuing.
 
 ### 3. Chunking and loading
-- Split by structure: "Član N" (Article N) or a numbered heading. Units that are too long are split by paragraphs.
-- Initial values: up to 450 tokens, overlap of about 50. A chunk together with its context does not exceed 512 tokens, measured with the embedding model's tokenizer.
-- Context goes in front of the text for embedding: document name › section.
+- Split by [headings, as labelled by Docling](DECISIONS.md#chunking). Sections that are too long are [split between paragraphs](DECISIONS.md#chunking).
+- [Up to 450 tokens](DECISIONS.md#chunking), and up to 50 more for the context, measured with the embedding model's tokenizer.
+- [No overlap, and short sections stay separate](DECISIONS.md#chunking).
+- Table rows are written as ["column: value"](DECISIONS.md#chunking), and a long table is split between rows.
+- [Context goes in front of the text](DECISIONS.md#chunking) for embedding: document name › section.
 - The `Chunk` model. Each chunk stores its page range, section, order and embedding model.
 - `source/metadata.yaml` contains the list of documents to load, with name and date. What is not on the list is not loaded.
 - Command: `python manage.py ingest ./source`
-- Ollama is called with `truncate: false`. If a batch fails, the chunks are sent one by one, and the failed ones are reported, not silently skipped.
+- Ollama is called with `truncate: false`, with [32 chunks in one request](DECISIONS.md#embeddings). If a chunk gets no vector, [the whole document fails](DECISIONS.md#embeddings) and the chunk is reported.
+- `DocumentVersion` stores [the settings it was processed with](DECISIONS.md#loading), so that `ingest` knows when to process it again.
 - **Check:** a second run does not change the number of chunks, and every chunk has a valid vector.
 
 ### 4. Evaluation set and first measurement
@@ -183,7 +186,7 @@ The project structure is described in [CLAUDE.md](../CLAUDE.md#structure).
 
 1. **API key.** Needed from step 6. It is written only in `.env`.
 2. **RAG decisions, by step:**
-   - Step 3: how headings are recognised (the labels from Docling are not reliable, so the proposal is by text such as "Član N"), table format, chunking strategy and chunk size, overlap, added context, `Chunk` model fields. [Research](RESEARCH_CHUNKING.md)
-   - Step 4: confirmation of questions and answers, method of measurement
+   - Step 3: which settings go into the [note about processing](DECISIONS.md#loading), and how it shows that the rules in the code changed
+   - Step 4: method of measurement
    - Step 5: normalization, stemming, identifiers, way of fusing results
    - Step 6: LLM, number of chunks in the context, prompt and citations
