@@ -43,9 +43,19 @@ def at(item: Json, position: Json) -> Json:
     return item | {"prov": [item["prov"][0] | {"bbox": position}]}
 
 
-def table(rows: list[list[str]], page: int = 1, label: str = "table") -> Json:
+def table(
+    rows: list[list[str]], page: int = 1, label: str = "table", header_cells: int = 0
+) -> Json:
+    """Return a table where Docling marked that many cells of the first row as a header."""
+    grid = [
+        [
+            {"text": cell, "column_header": row_number == 0 and column < header_cells}
+            for column, cell in enumerate(row)
+        ]
+        for row_number, row in enumerate(rows)
+    ]
     return {
-        "data": {"grid": [[{"text": cell} for cell in row] for row in rows]},
+        "data": {"grid": grid},
         "label": label,
         "content_layer": "body",
         "children": [],
@@ -98,18 +108,30 @@ def test_text_and_tables_are_in_reading_order() -> None:
     )
 
 
+def test_table_has_a_header_only_when_the_whole_first_row_is_marked() -> None:
+    rows = [["Type", "Period"], ["Book", "21 days"]]
+    document = make_document(
+        ["tables/0", "tables/1", "tables/2"],
+        tables=[table(rows, header_cells=marked) for marked in (2, 1, 0)],
+    )
+
+    tables = [block for block in read_pages(document)[0].blocks if isinstance(block, Table)]
+
+    assert [block.has_header for block in tables] == [True, False, False]
+
+
 def test_heading_that_was_read_after_its_text_goes_back_above_it() -> None:
     document = make_document(
         ["texts/0", "tables/0", "texts/1"],
         texts=[
             at(text("The period depends on the type."), box(top=130)),
-            at(text("Loan periods", label="section_header"), box(top=100)),
+            at(text("Loan periods", label="section_header") | {"level": 1}, box(top=100)),
         ],
         tables=[at(table([["Type", "Period"], ["Book", "21 days"]]), box(top=160))],
     )
 
     assert read_pages(document)[0].blocks == (
-        TextLine("Loan periods", top=100),
+        TextLine("Loan periods", top=100, heading_level=1),
         TextLine("The period depends on the type.", top=130),
         Table((("Type", "Period"), ("Book", "21 days"))),
     )
@@ -176,6 +198,25 @@ def test_numbering_of_headings_is_kept() -> None:
     assert lines_of(read_pages(make_document(["texts/0"], texts=[heading]))[0]) == [
         "1.2 Loan periods"
     ]
+
+
+def test_only_what_docling_labels_as_a_heading_has_a_level() -> None:
+    texts = [
+        text("Loan periods", label="section_header") | {"level": 2},
+        text("Article 10.", label="text"),
+        text("1. Books", label="list_item"),
+        text("Library rules", label="page_header", layer="furniture"),
+    ]
+    order = ["texts/0", "texts/1", "texts/2", "texts/3"]
+
+    page = read_pages(make_document(order, texts=texts))[0]
+
+    assert page.blocks == (
+        TextLine("Loan periods", top=100, heading_level=2),
+        TextLine("Article 10.", top=100),
+        TextLine("1. Books", top=100),
+        TextLine("Library rules", top=100),
+    )
 
 
 def test_contents_are_left_out_but_headers_are_kept_for_later() -> None:

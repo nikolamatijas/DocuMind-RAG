@@ -22,6 +22,8 @@ _OPTIONS = {
     "to_formats": "json",
     "ocr_preset": "rapidocr",
     "include_images": "false",
+    # Without this every heading has the level 1.
+    "do_pdf_heading_hierarchy": "true",
 }
 
 

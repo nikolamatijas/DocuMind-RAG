@@ -4,8 +4,20 @@ The answer lists texts and tables separately. "body" says in which order they ar
 
     {
         "body": {"children": [{"$ref": "#/texts/0"}, {"$ref": "#/tables/0"}]},
-        "texts": [{"orig": "1.2 Rokovi", "prov": [{"page_no": 3, "charspan": [0, 10], ...}]}],
-        "tables": [{"data": {"grid": [[{"text": "Knjiga"}, {"text": "21 dan"}]]}, "prov": [...]}],
+        "texts": [
+            {
+                "orig": "1.2 Rokovi",
+                "label": "section_header",
+                "level": 2,
+                "prov": [{"page_no": 3, "charspan": [0, 10], ...}],
+            }
+        ],
+        "tables": [
+            {
+                "data": {"grid": [[{"text": "Knjiga", "column_header": False}, ...], ...]},
+                "prov": [...],
+            }
+        ],
         "pages": {"3": {"size": {"height": 842}}},
     }
 
@@ -105,6 +117,7 @@ def _read_item(document: Json, item: Json) -> Iterator[tuple[int, _PlacedBlock]]
 
 def _read_text(document: Json, item: Json) -> Iterator[tuple[int, _PlacedBlock]]:
     """Yield one part for each page, because a citation needs the page of each part."""
+    heading_level = item["level"] if item["label"] == "section_header" else None
     for place in item["prov"]:
         page_number = place["page_no"]
         start, end = place["charspan"]
@@ -114,15 +127,18 @@ def _read_text(document: Json, item: Json) -> Iterator[tuple[int, _PlacedBlock]]
         page_height = document["pages"][str(page_number)]["size"]["height"]
         top = page_height - place["bbox"]["t"]
         if text:
-            yield page_number, _place(TextLine(text, top), place["bbox"])
+            yield page_number, _place(TextLine(text, top, heading_level), place["bbox"])
 
 
 def _read_table(item: Json) -> Iterator[tuple[int, _PlacedBlock]]:
     """Yield the table with its page. A merged cell is repeated in every place that it covers."""
     page_number = item["prov"][0]["page_no"]
-    rows = tuple(tuple(cell["text"] for cell in row) for row in item["data"]["grid"])
+    grid = item["data"]["grid"]
+    rows = tuple(tuple(cell["text"] for cell in row) for row in grid)
     if rows:
-        yield page_number, _place(Table(rows), item["prov"][0]["bbox"])
+        # Docling marks single cells too, but on scans those are data and not column names.
+        has_header = all(cell["column_header"] for cell in grid[0])
+        yield page_number, _place(Table(rows, has_header), item["prov"][0]["bbox"])
     else:
         logger.warning("Docling found a table without cells page=%d", page_number)
 
