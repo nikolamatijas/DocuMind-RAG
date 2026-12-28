@@ -41,7 +41,7 @@ def turn_scans_upright(content: bytes) -> bytes:
 
 def _turn_upright(page: pypdfium2.PdfPage, page_number: int) -> bool:
     """Return whether the page had to be turned."""
-    if not _is_scan(page):
+    if not _needs_rotation_check(page):
         return False
     angle = _find_angle(_make_image(page), page_number)
     if angle == 0:
@@ -50,7 +50,7 @@ def _turn_upright(page: pypdfium2.PdfPage, page_number: int) -> bool:
     return True
 
 
-def _is_scan(page: pypdfium2.PdfPage) -> bool:
+def _needs_rotation_check(page: pypdfium2.PdfPage) -> bool:
     text = page.get_textpage().get_text_range()
     return sum(not character.isspace() for character in text) < _SCAN_MAX_CHARACTERS
 
