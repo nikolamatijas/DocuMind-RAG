@@ -43,6 +43,7 @@ Commands (prefix `python`, `pytest` and `ruff` with `docker compose exec api`):
 
 ```text
 docker compose up -d --wait         all services (first: cp .env.example .env)
+docker compose exec ollama ollama pull bge-m3:567m-fp16    embedding model, once
 python manage.py migrate            migrations
 pytest                              tests
 ruff check . && ruff format .       lint and format
@@ -58,7 +59,7 @@ The layout follows *Two Scoops of Django*: `config/` holds the settings, and all
 |---|---|---|
 | `config/` | `settings/` (`base`, `local`, `test`), reading env variables, root URLs | – |
 | `documind/documents/` | `Document`, `DocumentVersion` and `Chunk` models; planned: the availability rule, the `ingest` command | `rag/` only from the command |
-| `documind/rag/` | Document reading through Docling, dividing it into chunks; planned: embeddings, search, generation | models from `documents/` |
+| `documind/rag/` | Document reading through Docling, dividing it into chunks, embeddings through Ollama; planned: search, generation | models from `documents/` |
 | `documind/api/` (planned) | HTTP: validation, service call, serialization | `rag/`, `documents/` |
 | `documind/evaluation/` (planned) | Questions, metrics, the `evaluate` command | `rag/`, `documents/` |
 | `requirements/` | `base.txt` for the application, `local.txt` for development and tests | – |
@@ -66,7 +67,7 @@ The layout follows *Two Scoops of Django*: `config/` holds the settings, and all
 
 - An app is created only when it gets its first real code. Tests are in `tests/` inside their app.
 - `DJANGO_SETTINGS_MODULE` comes from the environment, with no default value. `production` settings are added in phase 5.
-- `rag/` is divided by processing step: `reading/` (document → pages), `chunking/` (pages → sections → chunks), and planned `embeddings/`, `retrieval/`, `generation/`. Within a step, `service.py` is the entry point, `interfaces.py` describes the replaceable tools, and `adapters/` implements them, with one directory for each tool. Everything that exists only because of a tool is in its directory, such as `reading/adapters/docling/`, and nothing else is. The rest of the step is common to all tools and does not import from `adapters/` or know which tool is used; in `reading/` that includes `postprocessing/`, our own rules over the pages. Another tool means a new directory in `adapters/` and a change in `rag/configuration.py`, the only place that chooses the tools. Tests follow the same division in `rag/tests/`.
+- `rag/` is divided by processing step: `reading/` (document → pages), `chunking/` (pages → sections → chunks), `embeddings/` (chunks → vectors), and planned `retrieval/`, `generation/`. Within a step, `service.py` is the entry point, `interfaces.py` describes the replaceable tools, and `adapters/` implements them, with one directory for each tool. Everything that exists only because of a tool is in its directory, such as `reading/adapters/docling/`, and nothing else is. The rest of the step is common to all tools and does not import from `adapters/` or know which tool is used; in `reading/` that includes `postprocessing/`, our own rules over the pages. Another tool means a new directory in `adapters/` and a change in `rag/configuration.py`, the only place that chooses the tools. Tests follow the same division in `rag/tests/`.
 - `rag/` does not import `api/` or `evaluation/` and knows nothing about HTTP, the command line or `source/`. It receives content and metadata, because the upload in phase 2 will call it with the same code as `ingest`.
 - Models in `documents/` do not import `rag/`; only the command calls it. This avoids a circular dependency.
 - Nobody imports from `api/`. If logic from a view is needed elsewhere, it belongs in a service.
