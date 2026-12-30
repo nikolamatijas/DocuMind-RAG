@@ -10,7 +10,7 @@ Load the 11 selected PDFs from `source/`, ask a question through one endpoint an
 
 ## Progress
 
-As of 28 Dec 2026. The table is updated in the same change that completes a step.
+As of 30 Dec 2026. The table is updated in the same change that completes a step.
 
 | Step | Status |
 |---|---|
@@ -22,7 +22,7 @@ As of 28 Dec 2026. The table is updated in the same change that completes a step
 | 2.5 [Tables in scans](DECISIONS.md#ocr) | complete |
 | 2.6 [Move to Docling](DECISIONS.md#pdf-reading), which replaced the tools from 2.1–2.5 | complete |
 | 2.7 Joint review of 2 pages from each scan | complete; the [order of text](DECISIONS.md#pdf-reading) was corrected afterwards, and a [lost table column](DECISIONS.md#ocr) is accepted for now |
-| 3. Chunking and loading | in progress: [headings](DECISIONS.md#chunking) are chosen and marked when a document is read; the main rules for chunking are chosen, and a document can be divided into chunks, with exact token counts. The review of real chunks found [misplaced topic titles in the law](DECISIONS.md#improvements-for-later), left for later. The `Chunk` model exists. Chunks can be turned into vectors [through Ollama](DECISIONS.md#embeddings). One document can be [loaded into the database](DECISIONS.md#loading), and `source/metadata.yaml` is confirmed. Next: the `ingest` command and the first run on the real documents |
+| 3. Chunking and loading | in progress: [headings](DECISIONS.md#chunking) are chosen and marked when a document is read; the main rules for chunking are chosen, and a document can be divided into chunks, with exact token counts. The review of real chunks found [misplaced topic titles in the law](DECISIONS.md#improvements-for-later), left for later. The `Chunk` model exists. Chunks can be turned into vectors [through Ollama](DECISIONS.md#embeddings). One document can be [loaded into the database](DECISIONS.md#loading), and the `ingest` command loads all documents from the confirmed `source/metadata.yaml`. Next: the first run on the real documents |
 | 4. Evaluation set and first measurement | in progress: all 35 questions are [confirmed](DECISIONS.md#evaluation). The method of measurement, the command and the first measurement are still to be done |
 | 5. Hybrid search | not started |
 | 6. Answer and endpoint | not started |
