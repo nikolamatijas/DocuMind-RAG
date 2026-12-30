@@ -23,7 +23,7 @@ As of 30 Dec 2026. The table is updated in the same change that completes a step
 | 2.6 [Move to Docling](DECISIONS.md#pdf-reading), which replaced the tools from 2.1–2.5 | complete |
 | 2.7 Joint review of 2 pages from each scan | complete; the [order of text](DECISIONS.md#pdf-reading) was corrected afterwards, and a [lost table column](DECISIONS.md#ocr) is accepted for now |
 | 3. Chunking and loading | complete: [headings](DECISIONS.md#chunking) are chosen and marked when a document is read; the main rules for chunking are chosen, and a document can be divided into chunks, with exact token counts. The review of real chunks found [misplaced topic titles in the law](DECISIONS.md#improvements-for-later), left for later. The `Chunk` model exists. Chunks can be turned into vectors [through Ollama](DECISIONS.md#embeddings). One document can be [loaded into the database](DECISIONS.md#loading), and the `ingest` command loads all documents from the confirmed `source/metadata.yaml`. The first run loaded all 11 documents in about 9 minutes, as 747 chunks, each with a valid vector. The second run skipped them all and changed nothing |
-| 4. Evaluation set and first measurement | in progress: all 35 questions are [confirmed](DECISIONS.md#evaluation). The method of measurement, the command and the first measurement are still to be done |
+| 4. Evaluation set and first measurement | in progress: all 70 questions and the [method of measurement](DECISIONS.md#evaluation) are confirmed. [Semantic search](DECISIONS.md#search) and the `evaluate` command are written. The [first measurement](MEASUREMENTS.md) gave a Recall@5 of 77%, on the first 20 tuning questions that have an answer, and 78% on the larger set, with 41. Still to be done: the comparison of 450 and 200 tokens on the larger set |
 | 5. Hybrid search | not started |
 | 6. Answer and endpoint | not started |
 | 7. Closing the phase | not started |
@@ -35,7 +35,7 @@ As of 30 Dec 2026. The table is updated in the same change that completes a step
 3. Repeated loading does not create duplicates.
 4. A citation shows the correct document and page.
 
-**Recall@5** is the share of expected sources (document + page) found among the first 5 chunks. If needed, the threshold is adjusted only once, after the first measurement.
+**Recall@5** is the share of expected sources found among the first 5 chunks. A source is found when a chunk [contains its confirmed quote](DECISIONS.md#evaluation); a chunk from the right page is reported separately. If needed, the threshold is adjusted only once, after the first measurement.
 
 ## What the corpus review showed
 
@@ -121,9 +121,9 @@ A vector index is not needed. For a corpus this small, exact search is enough an
 - **Check:** a second run does not change the number of chunks, and every chunk has a valid vector.
 
 ### 4. Evaluation set and first measurement
-- 35 questions in YAML: 25 ordinary, 5 with identifiers, 5 without an answer. The draft is made before step 2; the command and the measurement stay here.
+- [70 questions](DECISIONS.md#evaluation) in YAML: 47 ordinary, 14 with identifiers, 9 without an answer. The first 35 were drafted before step 2, the rest after the first measurement.
 - Each question has an expected document and page. The assistant writes the draft, and **the user confirms** the questions and answers.
-- A third of the questions (12) is not used for tuning, only for the final check. It is in a separate file, `source/evaluation/holdout.yaml`; the rest are in `source/evaluation/questions.yaml`.
+- A third of the questions (23) is not used for tuning, only for the final check. It is in a separate file, `source/evaluation/holdout.yaml`; the rest are in `source/evaluation/questions.yaml`.
 - Command: `python manage.py evaluate`
 - **Check:** the first measured result for pure semantic search exists.
 

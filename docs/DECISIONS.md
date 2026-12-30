@@ -98,12 +98,25 @@ When a decision changes, its text and date change here, and the reason states wh
 | **`ingest` does nothing about a document that is in the database but no longer on the list**: it neither deletes nor reports it | The simplest behaviour. The price is that a document with a corrected name stays in the search twice, and nobody is warned about it | 30 Dec 2026 |
 | **The document name may be in the logs and on the screen, for now** | We are testing locally, and the name shows at once which document failed. To be decided again before the application runs anywhere else. Logs still must not go into the public repo | 30 Dec 2026 |
 
+## Search
+
+| Decision | Reason | Date |
+|---|---|---|
+| **Semantic search orders the chunks by cosine similarity** to the question | The usual choice for such models. Our vectors have the same length, so the other usual measures would give the same order | 30 Dec 2026 |
+| **The question goes to the embedding model exactly as it is written** | BGE-M3 [needs no instruction](https://github.com/flagopen/flagembedding/blob/master/research/BGE_M3/README.md) in front of a question. A model that needs one gets it in its adapter | 30 Dec 2026 |
+
 ## Evaluation
 
 | Decision | Reason | Date |
 |---|---|---|
 | **35 questions, drafted before step 2** | The questions do not depend on chunking or the model. They are valid only once the user confirms them | 24 Dec 2026 |
 | **All 35 questions are confirmed**, with their expected answers | Before the confirmation, every quote was checked against its page. q17 and q24 were replaced with new questions. The old q17 had correct sources that were not listed, so a correct search result would count as a miss. The old q24 had a quote that also matched other rows of the same table. The expected answer of q05 follows the January 2016 text of the law | 25 Dec 2026 |
+| **The set has 70 questions instead of 35.** 47 are for tuning and 23 only for the final check. The user confirmed the 35 new ones, and they were divided at random | With 20 tuning questions that have an answer, one of them changed the result by 5 percentage points, so small differences could not be told from chance; now there are 41. The new questions were drafted from the text of the documents, without trying them on search first, so that they are not chosen by what search already finds. A result on the new set cannot be compared directly with one on the old set | 30 Dec 2026 |
+| **q18 is replaced with a new question**, confirmed by the user. It is again about an identifier, with three sources of which each one is enough for the answer | The old q18 had a fourth correct source that was not listed, so a correct search result would count as a miss. The new identifier appears in the corpus only in the three listed places | 30 Dec 2026 |
+| **Search finds a source when a chunk contains the sentence that answers the question**, which is its confirmed quote. This is the main measure, and the goal of 80% applies to it. Whether the right page was found is reported in addition | The LLM gets chunks, not pages, and a wrong article from the right page does not answer the question. A page of an expected source has up to 6 chunks. Before, the page decided, so the goal is now stricter. A quote also stays valid when the chunk size changes, unlike the ID of a chunk. | 30 Dec 2026 |
+| **A chunk contains the quote when it is from the right document, its pages include the page of the source, and it has all the words of the quote**, in any order. Letter case and punctuation are ignored | A table row has column names between its values, so 4 of the 25 quotes used for tuning are not in a chunk word for word. With this rule, each of the 25 is in exactly one chunk. The page is needed because the words of a short quote can also be in another chunk. A quote that is divided between two chunks would not be found, which has to be checked before chunks of 200 tokens are compared | 30 Dec 2026 |
+| **Search has to find all the listed sources of a question**, also when each of them is enough for the answer. The result of a question is the share of its sources that were found, so 1 of 3 is 33% | Chosen by the user. The suggestion was that one is enough when each source gives the whole answer. All questions are now counted in the same way. The price is that a question can have a low result although it could be answered correctly | 30 Dec 2026 |
+| **`evaluate` reports Recall@5, Recall@20 and MRR.** The goal of 80% applies to Recall@5 | Recall@20 shows whether a source that was missed is at least close: if it is among the first 20, the order has to be improved, and if it is not, the search does not recognise it. MRR shows how high the first correct chunk is. Every question has the same weight in an average. How many chunks the LLM gets is a separate decision, in step 6 | 30 Dec 2026 |
 
 ## Improvements for later
 

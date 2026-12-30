@@ -13,13 +13,14 @@ Single-tenant platform for managing business documents and asking questions abou
 - [docs/PLAN.md](docs/PLAN.md): phases, order, rules from day one.
 - [docs/PHASE_1.md](docs/PHASE_1.md): steps, criteria and decisions of the current phase. **Read it before implementing.**
 - [docs/DECISIONS.md](docs/DECISIONS.md): all confirmed decisions, with reason and date.
+- [docs/MEASUREMENTS.md](docs/MEASUREMENTS.md): results of `evaluate`, and what was changed between them.
 - [Specification v9](docs/DocuMind_Tehnicka_specifikacija_v9.docx): source of the requirements.
 
 Order of precedence: current phase plan → `PLAN.md` → specification. If this file contradicts the plan, report it instead of choosing yourself.
 
 ## Status
 
-**Steps 1, 2 and 3 of phase 1 are complete.** Step 1: Django project, Docker Compose and the `Document` and `DocumentVersion` models. Step 2: reading a whole PDF (`build_document_reader()` in `documind/rag/configuration.py`): Docling reads digital text, tables and scans, Tesseract first finds which scanned pages are turned, and our code corrects the order of text and removes headers, footers and contents pages. Step 3: the `ingest` command loads the documents listed in `source/metadata.yaml` into the database (`build_document_loader()` loads one), as chunks with vectors, and skips the unchanged ones. Next is step 4, the evaluation.
+**Steps 1, 2 and 3 of phase 1 are complete.** Step 1: Django project, Docker Compose and the `Document` and `DocumentVersion` models. Step 2: reading a whole PDF (`build_document_reader()` in `documind/rag/configuration.py`): Docling reads digital text, tables and scans, Tesseract first finds which scanned pages are turned, and our code corrects the order of text and removes headers, footers and contents pages. Step 3: the `ingest` command loads the documents listed in `source/metadata.yaml` into the database (`build_document_loader()` loads one), as chunks with vectors, and skips the unchanged ones. Of step 4, semantic search (`build_semantic_search()`) and the `evaluate` command exist; the results are in `docs/MEASUREMENTS.md`. The comparison of chunk sizes is still to be done.
 
 Everything marked "planned" is not built yet: check that a file or command exists before relying on it.
 
@@ -46,11 +47,10 @@ docker compose up -d --wait         all services (first: cp .env.example .env)
 docker compose exec ollama ollama pull bge-m3:567m-fp16    embedding model, once
 python manage.py migrate            migrations
 python manage.py ingest ./source    load the listed documents, skip the unchanged ones
+python manage.py evaluate           measure search with the confirmed questions
 pytest                              tests
 ruff check . && ruff format .       lint and format
 ```
-
-Planned, does not exist yet: `python manage.py evaluate`.
 
 ## Structure
 
@@ -59,16 +59,16 @@ The layout follows *Two Scoops of Django*: `config/` holds the settings, and all
 | Directory | Responsibility | May import |
 |---|---|---|
 | `config/` | `settings/` (`base`, `local`, `test`), reading env variables, root URLs | – |
-| `documind/documents/` | `Document`, `DocumentVersion` and `Chunk` models; the `ingest` command and reading its list from `source/metadata.yaml`; planned: the availability rule | `rag/` only from the command |
-| `documind/rag/` | Document reading through Docling, dividing it into chunks, embeddings through Ollama, loading into the database; planned: search, generation | models from `documents/` |
+| `documind/documents/` | `Document`, `DocumentVersion` and `Chunk` models; the `ingest` command and reading its list from `source/metadata.yaml`; the availability rule (`available_documents()`) | `rag/` only from the command |
+| `documind/rag/` | Document reading through Docling, dividing it into chunks, embeddings through Ollama, loading into the database, semantic search; planned: keyword and hybrid search, generation | models from `documents/` |
 | `documind/api/` (planned) | HTTP: validation, service call, serialization | `rag/`, `documents/` |
-| `documind/evaluation/` (planned) | Questions, metrics, the `evaluate` command | `rag/`, `documents/` |
+| `documind/evaluation/` | Questions, metrics, the `evaluate` command | `rag/`, `documents/` |
 | `requirements/` | `base.txt` for the application, `local.txt` for development and tests | – |
 | `source/` | Local corpus, never in git | – |
 
 - An app is created only when it gets its first real code. Tests are in `tests/` inside their app.
 - `DJANGO_SETTINGS_MODULE` comes from the environment, with no default value. `production` settings are added in phase 5.
-- `rag/` is divided by processing step: `reading/` (document → pages), `chunking/` (pages → sections → chunks), `embeddings/` (chunks → vectors), and planned `retrieval/`, `generation/`. `loading/` connects the first three and saves the result (PDF → database). Within a step, `service.py` is the entry point, `interfaces.py` describes the replaceable tools, and `adapters/` implements them, with one directory for each tool. Everything that exists only because of a tool is in its directory, such as `reading/adapters/docling/`, and nothing else is. The rest of the step is common to all tools and does not import from `adapters/` or know which tool is used; in `reading/` that includes `postprocessing/`, our own rules over the pages. Another tool means a new directory in `adapters/` and a change in `rag/configuration.py`, the only place that chooses the tools. Tests follow the same division in `rag/tests/`.
+- `rag/` is divided by processing step: `reading/` (document → pages), `chunking/` (pages → sections → chunks), `embeddings/` (chunks → vectors), `retrieval/` (question → chunks), and planned `generation/`. `loading/` connects reading, chunking and embeddings and saves the result (PDF → database). Within a step, `service.py` is the entry point, `interfaces.py` describes the replaceable tools, and `adapters/` implements them, with one directory for each tool. Everything that exists only because of a tool is in its directory, such as `reading/adapters/docling/`, and nothing else is. The rest of the step is common to all tools and does not import from `adapters/` or know which tool is used; in `reading/` that includes `postprocessing/`, our own rules over the pages. Another tool means a new directory in `adapters/` and a change in `rag/configuration.py`, the only place that chooses the tools. Tests follow the same division in `rag/tests/`.
 - `rag/` does not import `api/` or `evaluation/` and knows nothing about HTTP, the command line or `source/`. It receives content and metadata, because the upload in phase 2 will call it with the same code as `ingest`.
 - Models in `documents/` do not import `rag/`; only the command calls it. This avoids a circular dependency.
 - Nobody imports from `api/`. If logic from a view is needed elsewhere, it belongs in a service.
@@ -138,7 +138,7 @@ The layout follows *Two Scoops of Django*: `config/` holds the settings, and all
 - External services are faked in tests at the level of our interface. `pytest` passes without network, API key, GPU and `source/`.
 - A bug fix starts with a test that reproduces it. A test checks behaviour, not which internal function was called.
 - A test is not deleted, skipped or weakened to make it pass; if the expectation is wrong, explain why.
-- **A change to extraction, chunking, embedding, search or the prompt requires `evaluate` before and after**, on the same corpus and questions. Report results by method (semantic, keyword, hybrid) and question category, including regressions.
+- **A change to extraction, chunking, embedding, search or the prompt requires `evaluate` before and after**, on the same corpus and questions. Report results by method (semantic, keyword, hybrid) and question category, including regressions, and record them in `docs/MEASUREMENTS.md`.
 - The held-out third of the questions is only for the final check. Do not tune against it, and do not change expected answers without the user's confirmation.
 - If a measurement cannot be run, say so. Do not claim an improvement without numbers.
 
