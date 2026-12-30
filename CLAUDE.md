@@ -19,7 +19,7 @@ Order of precedence: current phase plan → `PLAN.md` → specification. If this
 
 ## Status
 
-**Steps 1 and 2 of phase 1 are complete.** Step 1: Django project, Docker Compose and the `Document` and `DocumentVersion` models. Step 2: reading a whole PDF (`build_document_reader()` in `documind/rag/configuration.py`): Docling reads digital text, tables and scans, Tesseract first finds which scanned pages are turned, and our code corrects the order of text and removes headers, footers and contents pages. Of step 3, the `ingest` command loads the documents listed in `source/metadata.yaml` into the database (`build_document_loader()` loads one). It has been tried only on invented documents; the first run on the real ones is next.
+**Steps 1, 2 and 3 of phase 1 are complete.** Step 1: Django project, Docker Compose and the `Document` and `DocumentVersion` models. Step 2: reading a whole PDF (`build_document_reader()` in `documind/rag/configuration.py`): Docling reads digital text, tables and scans, Tesseract first finds which scanned pages are turned, and our code corrects the order of text and removes headers, footers and contents pages. Step 3: the `ingest` command loads the documents listed in `source/metadata.yaml` into the database (`build_document_loader()` loads one), as chunks with vectors, and skips the unchanged ones. Next is step 4, the evaluation.
 
 Everything marked "planned" is not built yet: check that a file or command exists before relying on it.
 
