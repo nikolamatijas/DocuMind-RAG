@@ -14,6 +14,7 @@ from documind.rag.loading.processing_settings import (
 from documind.rag.loading.service import DocumentLoader
 from documind.rag.reading.adapters.docling.parser import DoclingParser
 from documind.rag.reading.service import DocumentReader
+from documind.rag.retrieval.service import SemanticSearch
 
 
 def build_document_reader() -> DocumentReader:
@@ -26,8 +27,16 @@ def build_document_chunker() -> DocumentChunker:
 
 
 def build_chunk_embedder() -> ChunkEmbedder:
-    model = OllamaEmbeddingModel(settings.OLLAMA_BASE_URL, settings.EMBEDDING_MODEL)
-    return ChunkEmbedder(model)
+    return ChunkEmbedder(_build_embedding_model())
+
+
+def build_semantic_search() -> SemanticSearch:
+    return SemanticSearch(_build_embedding_model(), settings.EMBEDDING_MODEL)
+
+
+def _build_embedding_model() -> OllamaEmbeddingModel:
+    """One function, so that questions and chunks always get vectors from the same model."""
+    return OllamaEmbeddingModel(settings.OLLAMA_BASE_URL, settings.EMBEDDING_MODEL)
 
 
 def build_document_loader() -> DocumentLoader:
