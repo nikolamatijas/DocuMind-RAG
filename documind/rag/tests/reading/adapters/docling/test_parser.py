@@ -33,6 +33,13 @@ def test_pages_come_from_the_answer() -> None:
     assert parser.parse(PDF) == [Page(number=1, blocks=(), broken_character_share=0)]
 
 
+def test_tool_version_comes_from_the_service() -> None:
+    versions = {"docling-serve": "1.0.0", "docling": "2.0.0"}
+    parser = make_parser(lambda request: httpx.Response(200, json=versions))
+
+    assert parser.tool_version() == "docling 2.0.0"
+
+
 def test_document_is_sent_without_its_name() -> None:
     requests: list[httpx.Request] = []
 

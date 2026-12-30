@@ -21,6 +21,7 @@ def create_version(document: Document, **overrides: object) -> DocumentVersion:
         "checksum_sha256": "a" * 64,
         "document_date": datetime.date(2025, 1, 1),
         "date_source": DateSource.MANUAL,
+        "processing_settings": {"max_text_tokens": 450},
     }
     return DocumentVersion.objects.create(document=document, **(fields | overrides))
 
@@ -81,6 +82,20 @@ def test_database_rejects_invalid_values(
 ) -> None:
     with pytest.raises(IntegrityError, match=constraint):
         create_version(document, **overrides)
+
+
+def test_version_keeps_the_settings_it_was_processed_with(document: Document) -> None:
+    settings = {"embedding_model": "example-model", "max_text_tokens": 450}
+    version = create_version(document, processing_settings=settings)
+
+    version.refresh_from_db()
+
+    assert version.processing_settings == settings
+
+
+def test_version_must_have_the_settings_it_was_processed_with(document: Document) -> None:
+    with pytest.raises(IntegrityError, match="processing_settings"):
+        create_version(document, processing_settings=None)
 
 
 def test_chunk_keeps_its_headings_and_vector(document: Document) -> None:

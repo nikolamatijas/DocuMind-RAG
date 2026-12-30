@@ -6,6 +6,12 @@ from documind.rag.chunking.adapters.huggingface.token_counter import TokenCounte
 from documind.rag.chunking.service import DocumentChunker
 from documind.rag.embeddings.adapters.ollama.embedding_model import OllamaEmbeddingModel
 from documind.rag.embeddings.service import ChunkEmbedder
+from documind.rag.loading.processing_settings import (
+    PROCESSING_CODE,
+    ProcessingSettings,
+    hash_code,
+)
+from documind.rag.loading.service import DocumentLoader
 from documind.rag.reading.adapters.docling.parser import DoclingParser
 from documind.rag.reading.service import DocumentReader
 
@@ -22,3 +28,21 @@ def build_document_chunker() -> DocumentChunker:
 def build_chunk_embedder() -> ChunkEmbedder:
     model = OllamaEmbeddingModel(settings.OLLAMA_BASE_URL, settings.EMBEDDING_MODEL)
     return ChunkEmbedder(model)
+
+
+def build_document_loader() -> DocumentLoader:
+    """Ask Docling for its version, so raise DocumentReadError when it does not answer."""
+    parser = DoclingParser(settings.DOCLING_BASE_URL)
+    chunker = build_document_chunker()
+    return DocumentLoader(
+        reader=DocumentReader(parser),
+        chunker=chunker,
+        embedder=build_chunk_embedder(),
+        processing=ProcessingSettings(
+            max_text_tokens=chunker.limits.max_text_tokens,
+            max_header_tokens=chunker.limits.max_header_tokens,
+            embedding_model=settings.EMBEDDING_MODEL,
+            reading_tool=parser.tool_version(),
+            code_hash=hash_code(PROCESSING_CODE),
+        ),
+    )

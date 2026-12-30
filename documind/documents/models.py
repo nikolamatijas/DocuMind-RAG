@@ -32,6 +32,9 @@ class DocumentVersion(models.Model):
     document_date = models.DateField()
     date_source = models.CharField(max_length=20, choices=DateSource)
     is_active = models.BooleanField(default=False)
+    # Everything that decided what the chunks look like. When it differs from the current
+    # settings, the version has to be processed again.
+    processing_settings = models.JSONField()
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

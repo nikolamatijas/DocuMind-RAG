@@ -42,9 +42,18 @@ class DoclingParser:
         document = self._convert(upright)
         return read_pages(document)
 
+    def tool_version(self) -> str:
+        """Return the version of Docling, because another one can read a document differently."""
+        versions = self._send(self._client.build_request("GET", "/version"))
+        return f"docling {versions['docling']}"
+
     def _convert(self, content: bytes) -> Json:
         """Return the document as Docling describes it. Raise if any page is missing from it."""
-        result = self._send(content)
+        # The real name of the document is not sent, so that it does not end up in logs.
+        files = {"files": ("document.pdf", content, "application/pdf")}
+        result = self._send(
+            self._client.build_request("POST", "/v1/convert/file", files=files, data=_OPTIONS)
+        )
         # A failed document also comes with HTTP 200, and one with a lost page is "partial".
         if result["status"] != "success":
             page_numbers = [error["page_no"] for error in result["errors"] if error["page_no"]]
@@ -58,11 +67,9 @@ class DoclingParser:
         )
         return document
 
-    def _send(self, content: bytes) -> Json:
-        # The real name of the document is not sent, so that it does not end up in logs.
-        files = {"files": ("document.pdf", content, "application/pdf")}
+    def _send(self, request: httpx.Request) -> Json:
         try:
-            response = self._client.post("/v1/convert/file", files=files, data=_OPTIONS)
+            response = self._client.send(request)
             response.raise_for_status()
         except httpx.HTTPStatusError as error:
             raise DocumentReadError(
