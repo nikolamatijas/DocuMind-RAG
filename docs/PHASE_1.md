@@ -10,7 +10,7 @@ Load the 11 selected PDFs from `source/`, ask a question through one endpoint an
 
 ## Progress
 
-As of 25 Dec 2026. The table is updated in the same change that completes a step.
+As of 30 Dec 2026. The table is updated in the same change that completes a step.
 
 | Step | Status |
 |---|---|
@@ -22,8 +22,8 @@ As of 25 Dec 2026. The table is updated in the same change that completes a step
 | 2.5 [Tables in scans](DECISIONS.md#ocr) | complete |
 | 2.6 [Move to Docling](DECISIONS.md#pdf-reading), which replaced the tools from 2.1–2.5 | complete |
 | 2.7 Joint review of 2 pages from each scan | complete; the [order of text](DECISIONS.md#pdf-reading) was corrected afterwards, and a [lost table column](DECISIONS.md#ocr) is accepted for now |
-| 3. Chunking and loading | not started |
-| 4. Evaluation set and first measurement | a draft of 35 questions exists, waiting for the user's review |
+| 3. Chunking and loading | complete: [headings](DECISIONS.md#chunking) are chosen and marked when a document is read; the main rules for chunking are chosen, and a document can be divided into chunks, with exact token counts. The review of real chunks found [misplaced topic titles in the law](DECISIONS.md#improvements-for-later), left for later. The `Chunk` model exists. Chunks can be turned into vectors [through Ollama](DECISIONS.md#embeddings). One document can be [loaded into the database](DECISIONS.md#loading), and the `ingest` command loads all documents from the confirmed `source/metadata.yaml`. The first run loaded all 11 documents in about 9 minutes, as 747 chunks, each with a valid vector. The second run skipped them all and changed nothing |
+| 4. Evaluation set and first measurement | in progress: all 70 questions and the [method of measurement](DECISIONS.md#evaluation) are confirmed. [Semantic search](DECISIONS.md#search) and the `evaluate` command are written. On the 61 questions that have an answer, semantic search [has a Recall@5](MEASUREMENTS.md) of 79% with chunks of up to 450 tokens and 83% with 200. Still to be done: the choice between them |
 | 5. Hybrid search | not started |
 | 6. Answer and endpoint | not started |
 | 7. Closing the phase | not started |
@@ -35,17 +35,17 @@ As of 25 Dec 2026. The table is updated in the same change that completes a step
 3. Repeated loading does not create duplicates.
 4. A citation shows the correct document and page.
 
-**Recall@5** is the share of expected sources (document + page) found among the first 5 chunks. If needed, the threshold is adjusted only once, after the first measurement.
+**Recall@5** is the share of expected sources found among the first 5 chunks. A source is found when a chunk [contains its confirmed quote](DECISIONS.md#evaluation); a chunk from the right page is reported separately. If needed, the threshold is adjusted only once, after the first measurement.
 
 ## What the corpus review showed
 
 | Group | Documents | Pages | State |
 |---|---|---|---|
 | Functional software documentation | 5 | 89 | Clean text, numbered headings, many tables |
-| Law (public regulation) | 1 | 59 | Clean text, structured by articles |
+| Law (public regulation) | 1 | 65 | Clean text, structured by articles, with bookmarks. [Text from January 2016](DECISIONS.md#documents-and-corpus), without later changes |
 | Internal rulebooks | 5 | 77 | **Scans without text**, Latin script |
 
-11 documents and 225 pages in total.
+11 documents and 231 pages in total.
 
 **Left out for now** (the files stay in `source/` but are not loaded):
 
@@ -108,19 +108,22 @@ A vector index is not needed. For a corpus this small, exact search is enough an
 - **Check:** manual review of 2 pages from each scan. If the result is not good enough, we look for an alternative before continuing.
 
 ### 3. Chunking and loading
-- Split by structure: "Član N" (Article N) or a numbered heading. Units that are too long are split by paragraphs.
-- Initial values: up to 450 tokens, overlap of about 50. A chunk together with its context does not exceed 512 tokens, measured with the embedding model's tokenizer.
-- Context goes in front of the text for embedding: document name › section.
+- Split by [headings, as labelled by Docling](DECISIONS.md#chunking). Sections that are too long are [split between paragraphs](DECISIONS.md#chunking).
+- [Up to 450 tokens](DECISIONS.md#chunking), and up to 50 more for the context, measured with the embedding model's tokenizer.
+- [No overlap, and short sections stay separate](DECISIONS.md#chunking).
+- Table rows are written as ["column: value"](DECISIONS.md#chunking), and a long table is split between rows.
+- [Context goes in front of the text](DECISIONS.md#chunking) for embedding: document name › section.
 - The `Chunk` model. Each chunk stores its page range, section, order and embedding model.
 - `source/metadata.yaml` contains the list of documents to load, with name and date. What is not on the list is not loaded.
 - Command: `python manage.py ingest ./source`
-- Ollama is called with `truncate: false`. If a batch fails, the chunks are sent one by one, and the failed ones are reported, not silently skipped.
+- Ollama is called with `truncate: false`, with [32 chunks in one request](DECISIONS.md#embeddings). If a chunk gets no vector, [the whole document fails](DECISIONS.md#embeddings) and the chunk is reported.
+- `DocumentVersion` stores [the settings it was processed with](DECISIONS.md#loading), so that `ingest` knows when to process it again.
 - **Check:** a second run does not change the number of chunks, and every chunk has a valid vector.
 
 ### 4. Evaluation set and first measurement
-- 35 questions in YAML: 25 ordinary, 5 with identifiers, 5 without an answer. The draft is made before step 2; the command and the measurement stay here.
+- [70 questions](DECISIONS.md#evaluation) in YAML: 47 ordinary, 14 with identifiers, 9 without an answer. The first 35 were drafted before step 2, the rest after the first measurement.
 - Each question has an expected document and page. The assistant writes the draft, and **the user confirms** the questions and answers.
-- A third of the questions (12) is not used for tuning, only for the final check. It is in a separate file, `source/evaluation/holdout.yaml`; the rest are in `source/evaluation/questions.yaml`.
+- [All 70 are used for tuning](DECISIONS.md#evaluation), from `source/evaluation/questions.yaml`. New questions for the final check are defined when it is time for it.
 - Command: `python manage.py evaluate`
 - **Check:** the first measured result for pure semantic search exists.
 
@@ -138,7 +141,7 @@ A vector index is not needed. For a corpus this small, exact search is enough an
 - **Check:** all questions without an answer are correctly refused.
 
 ### 7. Closing the phase
-- Final measurement, also on the held-out questions, a README with instructions and a short record of decisions: what was chosen and based on which results.
+- New held-out questions, confirmed by the user. Final measurement, also on them, a README with instructions and a short record of decisions: what was chosen and based on which results.
 
 ## Endpoint
 
@@ -183,7 +186,6 @@ The project structure is described in [CLAUDE.md](../CLAUDE.md#structure).
 
 1. **API key.** Needed from step 6. It is written only in `.env`.
 2. **RAG decisions, by step:**
-   - Step 3: how headings are recognised (the labels from Docling are not reliable, so the proposal is by text such as "Član N"), table format, chunking strategy and chunk size, overlap, added context, `Chunk` model fields. [Research](RESEARCH_CHUNKING.md)
-   - Step 4: confirmation of questions and answers, method of measurement
+   - Step 4: method of measurement
    - Step 5: normalization, stemming, identifiers, way of fusing results
    - Step 6: LLM, number of chunks in the context, prompt and citations

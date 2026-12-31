@@ -5,17 +5,26 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class TextLine:
-    """One line or paragraph. The top is its distance from the page top, in points."""
+    """One line or paragraph. The top is its distance from the page top, in points.
+
+    Only a heading has a level, and 1 is the widest. The reading tool decides what a heading
+    is and which level it has, so some can be missed.
+    """
 
     text: str
     top: float
+    heading_level: int | None = None
 
 
 @dataclass(frozen=True)
 class Table:
-    """Cells by row, header included. Text of a merged cell is in every place that it covers."""
+    """Cells by row, header included. Text of a merged cell is in every place that it covers.
+
+    Without a header the first row is data, as in a table that continues from the page before.
+    """
 
     rows: tuple[tuple[str, ...], ...]
+    has_header: bool = False
 
 
 @dataclass(frozen=True)
