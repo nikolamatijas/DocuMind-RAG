@@ -20,7 +20,7 @@ Order of precedence: current phase plan → `PLAN.md` → specification. If this
 
 ## Status
 
-**Steps 1, 2 and 3 of phase 1 are complete.** Step 1: Django project, Docker Compose and the `Document` and `DocumentVersion` models. Step 2: reading a whole PDF (`build_document_reader()` in `documind/rag/configuration.py`): Docling reads digital text, tables and scans, Tesseract first finds which scanned pages are turned, and our code corrects the order of text and removes headers, footers and contents pages. Step 3: the `ingest` command loads the documents listed in `source/metadata.yaml` into the database (`build_document_loader()` loads one), as chunks with vectors, and skips the unchanged ones. Of step 4, semantic search (`build_semantic_search()`) and the `evaluate` command exist; the results are in `docs/MEASUREMENTS.md`. The comparison of chunk sizes is still to be done.
+**Steps 1, 2 and 3 of phase 1 are complete.** Step 1: Django project, Docker Compose and the `Document` and `DocumentVersion` models. Step 2: reading a whole PDF (`build_document_reader()` in `documind/rag/configuration.py`): Docling reads digital text, tables and scans, Tesseract first finds which scanned pages are turned, and our code corrects the order of text and removes headers, footers and contents pages. Step 3: the `ingest` command loads the documents listed in `source/metadata.yaml` into the database (`build_document_loader()` loads one), as chunks with vectors, and skips the unchanged ones. Of step 4, semantic search (`build_semantic_search()`) and the `evaluate` command exist; the results are in `docs/MEASUREMENTS.md`. Chunks of 450 and 200 tokens are compared there; the choice between them is still to be made.
 
 Everything marked "planned" is not built yet: check that a file or command exists before relying on it.
 
@@ -139,7 +139,7 @@ The layout follows *Two Scoops of Django*: `config/` holds the settings, and all
 - A bug fix starts with a test that reproduces it. A test checks behaviour, not which internal function was called.
 - A test is not deleted, skipped or weakened to make it pass; if the expectation is wrong, explain why.
 - **A change to extraction, chunking, embedding, search or the prompt requires `evaluate` before and after**, on the same corpus and questions. Report results by method (semantic, keyword, hybrid) and question category, including regressions, and record them in `docs/MEASUREMENTS.md`.
-- The held-out third of the questions is only for the final check. Do not tune against it, and do not change expected answers without the user's confirmation.
+- All 70 questions are used for tuning. New held-out questions, only for the final check, are written later; do not tune against them. Do not change expected answers without the user's confirmation.
 - If a measurement cannot be run, say so. Do not claim an improvement without numbers.
 
 ## Security and data

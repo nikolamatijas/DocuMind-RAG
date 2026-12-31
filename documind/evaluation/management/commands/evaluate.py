@@ -18,7 +18,7 @@ from documind.evaluation.service import (
 from documind.rag.configuration import build_semantic_search
 from documind.rag.embeddings.errors import EmbeddingError
 
-# The held-out questions are in another file, which is given only for the final check.
+# Questions for the final check will be in another file, so that nothing is tuned against them.
 DEFAULT_QUESTIONS = Path("source/evaluation/questions.yaml")
 
 
